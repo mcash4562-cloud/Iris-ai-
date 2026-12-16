@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>IRIS – Durch IRIS sehen</title>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@200;300;500&display=swap" rel="stylesheet">
+<style>
+:root{--ac:#9defff;--glass:rgba(6,20,28,.64);--line:rgba(157,239,255,.28);--mu:rgba(255,255,255,.66);--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#000;color:#fff;font:300 15px/1.4 Lexend,system-ui,-apple-system,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+#amb{position:fixed;inset:0;background:radial-gradient(circle at 22% 38%,rgba(255,200,130,.55) 0 5%,transparent 6%),radial-gradient(circle at 70% 41%,rgba(255,150,110,.5) 0 7%,transparent 8%),radial-gradient(circle at 48% 44%,rgba(255,240,210,.6) 0 4%,transparent 5%),linear-gradient(#1d3158,#6d6f95 38%,#f2a878 50%,#3a3340 51%,#15161c);transition:opacity .6s}
+#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(1.06) contrast(1.05);transition:filter .7s ease}
+#cam.mir{transform:scaleX(-1)}
+body.f-text #cam{filter:contrast(1.2) saturate(.85) brightness(1.05)}
+body.f-face #cam{filter:saturate(1.05) contrast(1.08) brightness(1.08)}
+body.f-speech #cam{filter:saturate(1.02) contrast(1.02) brightness(.92)}
+body.boot #cam{filter:saturate(1.06) contrast(1.05) brightness(.4)}
+#lens{position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse 82% 76% at 50% 50%,transparent 58%,rgba(0,0,0,.55) 100%),radial-gradient(ellipse 82% 76% at 50% 50%,transparent 68%,rgba(111,147,168,.18) 100%)}
+.lid{position:fixed;left:0;right:0;height:51%;background:#000;z-index:60;pointer-events:none;transition:transform .45s cubic-bezier(.3,.7,.2,1)}
+.lid.t{top:0;transform:translateY(-101%)}.lid.b{bottom:0;transform:translateY(101%)}
+body.boot .lid{transition-duration:1.3s}body.shut .lid{transform:none;transition-duration:.18s}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:55;transition:opacity .5s}#flash.on{opacity:.7;transition:none}
+#start{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:#111418;background:linear-gradient(115deg,#b9bdc3,#f4f5f6 36%,#cdd0d5 68%,#eef0f1);transition:opacity .5s}
+#start.gone{opacity:0;pointer-events:none}
+#start small{font-size:12px;letter-spacing:.2em;opacity:.55}
+#start h1{font-weight:200;font-size:clamp(64px,24vw,140px);line-height:1;letter-spacing:.04em}
+#start p{max-width:340px;font-size:15px}
+.iris{width:84px;height:84px;border-radius:50%;background:radial-gradient(circle,#0b1218 0 17%,transparent 18%),conic-gradient(#2b7fd4,#6f93a8,#c9861d,#6f93a8,#2b7fd4);box-shadow:0 12px 30px rgba(0,0,0,.25),inset 0 0 0 3px rgba(255,255,255,.55)}
+.btn{background:#111418;color:#fff;border:0;border-radius:99px;padding:15px 32px;font-size:15px;margin-top:6px}.btn:disabled{opacity:.5}
+.lnk{background:none;border:0;font-size:13px;text-decoration:underline;opacity:.65;padding:6px}
+#err{color:#a3321d;font-size:13px;min-height:18px}
+#fcv{position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}#fcv.tap{pointer-events:auto}
+/* HUD */
+#hud{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .9s .7s}body.live #hud{opacity:1}
+.g{position:absolute;background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:12px 18px;box-shadow:0 10px 30px rgba(0,0,0,.28);text-shadow:0 1px 8px rgba(0,0,0,.5)}
+.g[data-k]{pointer-events:auto;transform:translate(var(--dx,0px),var(--dy,0px)) scale(var(--sc,1));transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.g.side{transform-origin:0 0}
+.g small{display:block;font-size:10px;letter-spacing:.2em;color:var(--ac);font-weight:500;text-transform:uppercase;margin-bottom:3px}
+.g b{display:block;font-weight:300;font-size:22px;line-height:1.25}
+.n{font-size:44px;font-weight:200;line-height:1;font-variant-numeric:tabular-nums}
+.stat{left:50%;translate:-50% 0;top:calc(var(--sat) + 12px);white-space:nowrap;font-size:10.5px;letter-spacing:.11em;padding:8px 14px;border-radius:99px}
+.side{left:max(16px,4vw);top:calc(var(--sat) + 62px);max-width:min(68vw,380px)}
+.mid{left:50%;translate:-50% 0;bottom:calc(var(--sab) + 128px);width:min(460px,calc(100vw - 24px));text-align:center;max-height:52vh;overflow:hidden}
+.in{animation:in .6s cubic-bezier(.2,.8,.2,1) both}@keyframes in{from{opacity:0;transform:translate(var(--dx,0px),calc(var(--dy,0px) + 12px)) scale(var(--sc,1))}}
+.row{display:flex;align-items:baseline;gap:12px}.ic{font-size:30px;color:var(--ac)}
+.g .sub{font-size:16px;color:var(--mu);margin-top:5px}.g .big{font-size:28px}
+.o{color:var(--mu);font-size:14px;margin:6px 0 6px;word-break:break-word}.t{font-size:24px;line-height:1.3;min-height:31px;word-break:break-word}.t2{font-size:19px;line-height:1.3;margin-bottom:6px}
+.pair{opacity:.8;margin-bottom:4px}
+.w{opacity:0;transition:opacity .4s}.w.v{opacity:1}
+.dots{display:flex;gap:6px;justify-content:center;margin-top:12px}.dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.3)}.dots i.on{background:var(--ac)}
+.bar{height:3px;background:rgba(255,255,255,.18);border-radius:2px;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff6b6b;margin-left:4px;animation:pl 1.4s infinite}@keyframes pl{50%{opacity:.25}}
+.bars{display:inline-flex;gap:3px;align-items:center;height:18px;margin-top:6px}
+.bars u{display:block;width:3px;height:100%;background:var(--ac);border-radius:2px;animation:bar 1s ease-in-out infinite}
+.bars u:nth-child(2){animation-delay:.15s}.bars u:nth-child(3){animation-delay:.3s}.bars u:nth-child(4){animation-delay:.45s}.bars u:nth-child(5){animation-delay:.6s}
+@keyframes bar{0%,100%{transform:scaleY(.2)}50%{transform:scaleY(1)}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px;align-items:center}
+.chip{pointer-events:auto;background:rgba(157,239,255,.12);border:1px solid var(--line);border-radius:99px;padding:7px 13px;font-size:13px}
+.chip.on{background:var(--ac);color:#04121a;border-color:var(--ac)}
+.mic{width:56px;height:56px;border-radius:50%;background:var(--ac);color:#04121a;border:0;font-size:22px;pointer-events:auto;flex:none}
+.mic.rec{background:#ff6b6b;color:#fff;animation:rec 1.4s infinite}.mic.wait{animation:rec 1.4s infinite}
+@keyframes rec{0%{box-shadow:0 0 0 0 rgba(255,255,255,.45)}100%{box-shadow:0 0 0 16px rgba(255,255,255,0)}}
+.msg{color:#ffd0a0;font-size:13px;margin:6px 0 0}
+.nt{display:flex;gap:10px;align-items:center;text-align:left;margin-top:8px}
+.nt .ph{width:44px;height:44px;border-radius:10px;object-fit:cover;background:linear-gradient(135deg,#1d3158,#6f93a8);flex:none}
+.nt span{flex:1;font-size:15px;word-break:break-word}.nt button{background:none;border:0;font-size:18px;opacity:.6;padding:6px 10px;pointer-events:auto}
+.cv p{margin:0 0 6px;text-align:left}.cv .u{color:var(--mu);font-size:14px}.cv .a{font-size:20px;line-height:1.3}
+/* AR */
+.ar{position:fixed;left:50%;margin-left:-100px;bottom:calc(var(--sab) + 250px);width:200px;height:170px;perspective:520px;opacity:0;transition:opacity .6s;pointer-events:none;z-index:5}.ar.show{opacity:1}
+.arin{width:100%;height:100%;transform:rotateX(50deg) rotate(var(--rz,0deg));transform-origin:50% 100%;transition:transform 1.1s cubic-bezier(.3,.7,.2,1)}.arin.lv{transition:none}
+.arin svg{width:100%;height:100%;filter:drop-shadow(0 0 8px rgba(157,239,255,.8))}
+.arin path{animation:wv 1.8s ease-in-out infinite}.arin .c2{animation-delay:.3s}.arin .c3{animation-delay:.6s}@keyframes wv{0%,100%{opacity:.2}45%{opacity:1}}
+#pin{position:fixed;top:42%;opacity:0;transition:opacity .6s;z-index:5;text-align:center;font-size:11px;letter-spacing:.14em;color:var(--ac);pointer-events:none;text-transform:uppercase}#pin.show{opacity:1}
+.pc{width:46px;height:46px;border-radius:50%;border:1px solid var(--ac);display:grid;place-items:center;margin:0 auto 5px;font-size:20px;background:var(--glass);animation:pp 2.2s infinite}
+@keyframes pp{0%{box-shadow:0 0 0 0 rgba(157,239,255,.5)}100%{box-shadow:0 0 0 16px rgba(157,239,255,0)}}
+#sf{position:fixed;left:50%;top:40%;width:min(88vw,440px);height:min(24vh,190px);translate:-50% -50%;opacity:0;transition:opacity .5s;pointer-events:none;z-index:5}#sf.show{opacity:1}
+#sf i{position:absolute;width:24px;height:24px;border:2px solid rgba(157,239,255,.6);border-radius:5px;transition:border-color .4s}
+#sf i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}#sf i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}#sf i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}#sf i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+#sf.hit i{border-color:var(--ac);filter:drop-shadow(0 0 6px var(--ac))}
+#sfT{position:absolute;left:50%;top:calc(100% + 10px);translate:-50% 0;max-width:100%;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:6px 14px;font-size:18px;text-align:center;opacity:0;transition:opacity .4s}#sfT.on{opacity:1}
+#toast{position:fixed;left:50%;translate:-50% 0;top:calc(var(--sat) + 52px);z-index:50;max-width:88vw;text-align:center;font-size:13px;background:rgba(6,20,28,.92);border:1px solid var(--line);border-radius:14px;padding:9px 14px;opacity:0;pointer-events:none;transition:opacity .4s}#toast.on{opacity:1}
+/* Bedienung */
+.dock{position:fixed;left:0;right:0;bottom:calc(var(--sab) + 10px);z-index:10;display:grid;grid-template-columns:1fr auto 1fr;gap:4px 16px;align-items:center;justify-items:center;padding:0 16px;opacity:0;transition:opacity .8s 1s}body.live .dock{opacity:1}
+.pill{background:var(--glass);border:1px solid rgba(255,255,255,.35);border-radius:99px;padding:8px 16px;font-size:13px}.pill.on{background:var(--ac);color:#04121a;border-color:var(--ac)}
+#ring{width:68px;height:68px;border-radius:50%;border:10px solid #d9dde2;background:none;box-shadow:0 0 0 1px #555,0 6px 20px rgba(0,0,0,.6);touch-action:none;-webkit-touch-callout:none}
+#ring.hold,#ring.open{box-shadow:0 0 0 4px var(--ac),0 0 24px var(--ac);transition:box-shadow .55s}
+.hint{grid-column:1/-1;font-size:11px;opacity:.7;text-shadow:0 1px 6px #000}
+#menu{position:fixed;right:12px;top:50%;translate:0 -50%;z-index:12;display:none;gap:7px}#menu.on{display:grid}
+#menu button{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:9px 14px;text-align:left;font-size:13px}#menu button.sel{background:var(--ac);color:#04121a;border-color:var(--ac)}
+#ed{position:fixed;right:12px;top:calc(var(--sat) + 54px);z-index:11;width:42px;height:42px;border-radius:50%;background:var(--glass);border:1px solid var(--line);font-size:18px;opacity:0;pointer-events:none;transition:opacity .8s 1s}
+body.live #ed{opacity:1;pointer-events:auto}body.edit #ed{background:var(--ac);color:#04121a}
+#etb{position:fixed;left:50%;translate:-50% 0;bottom:calc(var(--sab) + 118px);z-index:11;display:none;gap:6px;flex-wrap:wrap;justify-content:center;width:min(440px,94vw)}
+body.edit #etb{display:flex}#etb button{background:var(--glass);border:1px solid var(--line);border-radius:99px;padding:8px 13px;font-size:13px}
+#etb p{width:100%;text-align:center;font-size:11px;opacity:.75;text-shadow:0 1px 6px #000}
+body.edit .g[data-k]{outline:1.5px dashed rgba(157,239,255,.7);outline-offset:4px}body.edit .g.sel{outline-style:solid;outline-color:var(--ac)}
+#sh{position:fixed;left:0;right:0;bottom:0;z-index:65;padding:16px 16px calc(var(--sab) + 16px);background:rgba(6,20,28,.94);border-top:1px solid var(--line);border-radius:22px 22px 0 0;transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);display:grid;gap:10px}#sh.on{transform:none}
+#shT{font-size:13px;color:var(--ac);letter-spacing:.14em;text-transform:uppercase}
+#shI{font:inherit;font-size:17px;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;-webkit-user-select:text;user-select:text;width:100%}
+#sh .r{display:flex;gap:8px;justify-content:flex-end}#sh .r button{border-radius:99px;padding:10px 20px;border:1px solid var(--line);background:none}#sh .r #shOk{background:var(--ac);color:#04121a;border-color:var(--ac)}
+@media (max-height:520px){.side{top:52px}.mid{bottom:calc(var(--sab) + 92px)}.ar{bottom:110px;transform:scale(.7)}.n{font-size:34px}.hint{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+.stat{pointer-events:auto;cursor:pointer}
+#cards,.ar,#pin,#sf,#fcv,#ed{transition:opacity .4s}
+body.assist #cards,body.assist .ar,body.assist #pin,body.assist #sf,body.assist #fcv,body.assist #ed,body.assist #etb{opacity:0!important;pointer-events:none!important}
+#jv{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;transition:opacity .45s;--lvl:0}
+body.assist #jv{opacity:1}
+.jshade{position:absolute;left:0;right:0;bottom:0;height:58%;background:linear-gradient(transparent,rgba(0,10,16,.5))}
+.jcard{position:absolute;left:50%;translate:-50% 0;bottom:calc(var(--sab) + 206px);width:min(480px,calc(100vw - 24px));max-height:34vh;overflow-y:auto;touch-action:pan-y;padding:14px 18px;background:rgba(6,20,28,.74);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.28);text-shadow:0 1px 8px rgba(0,0,0,.5);opacity:0;transform:translateY(10px);transition:opacity .45s,transform .45s;pointer-events:none}
+.jcard.has{opacity:1;transform:none;pointer-events:auto}
+.jh{display:flex;justify-content:space-between;align-items:center;min-height:20px;margin-bottom:6px}
+.jh small{font-size:10px;letter-spacing:.2em;color:var(--ac);font-weight:500;text-transform:uppercase}
+#jth{display:none;width:34px;height:34px;border-radius:9px;object-fit:cover;border:1px solid var(--line)}#jth.on{display:block}
+#jq{font-size:13px;color:var(--mu);margin-bottom:6px;word-break:break-word}
+#ja{font-size:20px;line-height:1.38;word-break:break-word}
+#je{font-size:15px;line-height:1.4;color:#ffd0a0}#je:not(:empty){margin-top:6px}
+.jw{animation:jwin .5s ease both}@keyframes jwin{from{opacity:0}to{opacity:1}}
+.jhint{position:absolute;left:0;right:0;bottom:calc(var(--sab) + 204px);text-align:center;font-size:12px;color:var(--mu);text-shadow:0 1px 8px #000;opacity:0;transition:opacity .5s}
+#jv.st-ready .jhint{opacity:.85}
+.jcard.has~.jhint{opacity:0!important}
+.jbar{position:absolute;left:0;right:0;bottom:calc(var(--sab) + 112px);display:flex;justify-content:center;align-items:center;gap:32px}
+.jbar button{pointer-events:none;border:1px solid var(--line);background:var(--glass)}
+body.assist .jbar button{pointer-events:auto}
+#jset,#jx{width:42px;height:42px;border-radius:50%;font-size:16px}
+#jorb{position:relative;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:radial-gradient(circle at 50% 38%,rgba(157,239,255,.3),rgba(6,20,28,.72));box-shadow:0 0 28px rgba(157,239,255,.22)}
+.rg{position:absolute;inset:-9px;border-radius:50%;border:1.5px solid var(--ac);opacity:.3;pointer-events:none}
+.st-ready .rg.a{animation:jb 4.5s ease-in-out infinite}
+@keyframes jb{0%,100%{transform:scale(1);opacity:.22}50%{transform:scale(1.07);opacity:.6}}
+.st-listen .rg.a{transform:scale(calc(1 + var(--lvl)*.3));opacity:.85;transition:transform .09s linear}
+.st-listen .rg.b{transform:scale(calc(1.2 + var(--lvl)*.5));opacity:.4;transition:transform .12s linear}
+.st-think .rg.a{border-color:transparent;border-top-color:var(--ac);opacity:1;animation:jsp 1.1s linear infinite}
+.st-think .rg.b{border-style:dashed;opacity:.5;animation:jsp 3.2s linear infinite reverse}
+.st-speak .rg.a{animation:jpu 1.8s ease-in-out infinite}
+@keyframes jpu{0%,100%{transform:scale(1);opacity:.4}50%{transform:scale(1.09);opacity:.85}}
+@keyframes jsp{to{transform:rotate(360deg)}}
+#jp{position:fixed;inset:0;z-index:66;background:rgba(0,0,0,.55);display:none;place-items:center;padding:16px}#jp.on{display:grid}
+.jpc{width:min(420px,100%);background:rgba(6,20,28,.97);border:1px solid var(--line);border-radius:20px;padding:18px;display:grid;gap:8px}
+.jpt{font-size:18px}
+.jpc label{font-size:11px;letter-spacing:.16em;color:var(--ac);text-transform:uppercase;margin-top:4px}
+.jpc input{font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;width:100%;-webkit-user-select:text;user-select:text}
+.jpr{display:flex;gap:8px;margin-top:4px}.jpr button{flex:1;border-radius:99px;padding:10px;border:1px solid var(--line);background:none}.jpr .pri{background:var(--ac);color:#04121a;border-color:var(--ac)}
+#jpm{font-size:13px;color:#ffd0a0;min-height:18px;line-height:1.35}.jpn{font-size:11px;opacity:.65;line-height:1.35}
+</style>
+</head>
+<body class="shut boot">
+<div id="amb"></div>
+<video id="cam" autoplay muted playsinline></video>
+<canvas id="fcv"></canvas>
+<div id="lens"></div>
+<div class="ar" id="ar"><div class="arin" id="arin"><svg viewBox="0 0 200 170"><g fill="none" stroke="#9defff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path class="c1" d="M50 150L100 118L150 150"/><path class="c2" d="M58 100L100 70L142 100"/><path class="c3" d="M66 52L100 28L134 52"/></g></svg></div></div>
+<div id="pin"><div class="pc">⚑</div><span id="pinT"></span></div>
+<div id="sf"><i></i><i></i><i></i><i></i><div id="sfT"></div></div>
+<div id="hud"><div class="g stat" id="stat"></div><div id="cards"></div></div>
+<div id="toast"></div><div id="flash"></div>
+<nav id="menu"></nav>
+<button id="ed" aria-label="Felder anordnen">✎</button>
+<div id="etb"><p>Karte antippen · ziehen · mit zwei Fingern zoomen</p><button data-a="-">− Kleiner</button><button data-a="+">+ Größer</button><button data-a="front">▲ Vorne</button><button data-a="back">▼ Hinten</button><button data-a="reset">↺ Zurücksetzen</button></div>
+<div class="dock">
+  <button class="pill" id="auto">▶ Auto-Demo</button>
+  <button id="ring" aria-label="Smart Ring: tippen = Aktion, halten = Menü"></button>
+  <button class="pill" id="flip">⟲ Kamera</button>
+  <p class="hint">Ring: tippen = Aktion · halten = Menü</p>
+</div>
+<div id="sh"><div id="shT"></div><input id="shI" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"><div class="r"><button id="shX">Abbrechen</button><button id="shOk">Speichern</button></div></div>
+<div id="jv" class="st-ready">
+  <div class="jshade"></div>
+  <div class="jcard" id="jcard"><div class="jh"><small id="jst">Bereit</small><img id="jth" alt="IRIS Sicht"></div><div id="jq"></div><div id="ja"></div><div id="je"></div></div>
+  <div class="jhint">Tippe auf die Iris und frag mich, was du siehst.</div>
+  <div class="jbar"><button id="jset" aria-label="Einstellungen">⚙</button><button id="jorb" aria-label="Sprechen"><i class="rg a"></i><i class="rg b"></i><span class="ico">🎙</span></button><button id="jx" aria-label="Schließen">✕</button></div>
+</div>
+<div id="jp"><div class="jpc"><div class="jpt">Gemini-Zugang</div><label for="jkey">API-Key</label><input id="jkey" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="AIza…"><label for="jmod">Modell</label><input id="jmod" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><p id="jpm"></p><div class="jpr"><button id="jtest">Testen</button><button id="jdel">Key löschen</button></div><div class="jpr"><button id="jpx">Schließen</button><button id="jpok" class="pri">Speichern</button></div><p class="jpn">Der Key wird nur in diesem Browser (localStorage) gespeichert und nur an Google gesendet. Key kostenlos: aistudio.google.com/apikey</p></div></div>
+<div class="lid t"></div><div class="lid b"></div>
+<div id="start">
+  <div class="iris"></div><small>DURCH IRIS SEHEN</small><h1>IRIS</h1>
+  <p>Erlebe, wie die KI-Linse deinen Blick erweitert. Erlaube dazu den Kamerazugriff. Das Kamerabild bleibt auf deinem Gerät.</p>
+  <button class="btn" id="go">Kamera erlauben</button>
+  <button class="lnk" id="nocam">Ohne Kamera ansehen</button>
+  <p id="err"></p>
+</div>
+
+<script>
+'use strict';
+/* =============== Helfer =============== */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(_){}};
+const withTO=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clock=()=>new Date().toTimeString().slice(0,5),mmss=s=>String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+const words=t=>esc(t).split(' ').map(w=>`<span class="w">${w}</span>`).join(' ');
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const ed=(a,b)=>{const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}}};
+const loadJS=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('load '+u));document.head.append(s)});
+const setT=(sel,t)=>{const e=$(sel);if(e)e.textContent=t};
+let T=[];const later=(f,ms)=>{const id=setTimeout(f,ms);T.push(id);return id},clrT=()=>{T.forEach(clearTimeout);T=[]};
+let tt;function toast(t,ms=3500){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),ms)}
+const reveal=(sel,step,t0)=>$$(sel).forEach((e,k)=>later(()=>e.classList.add('v'),t0+k*step));
+
+/* =============== Daten =============== */
+const LANGS=[{n:'Englisch',s:'EN',sr:'en-US',ocr:'eng',mm:'en'},{n:'Spanisch',s:'ES',sr:'es-ES',ocr:'spa',mm:'es'},{n:'Französisch',s:'FR',sr:'fr-FR',ocr:'fra',mm:'fr'},{n:'Italienisch',s:'IT',sr:'it-IT',ocr:'ita',mm:'it'}];
+const mkD=s=>Object.fromEntries(s.split(';').map(p=>p.split(':')));
+const DICT={eng:mkD('welcome:Willkommen;exit:Ausgang;entrance:Eingang;open:Geöffnet;closed:Geschlossen;push:Drücken;pull:Ziehen;stop:Halt;danger:Gefahr;caution:Vorsicht;hello:Hallo;thank you:Danke;please:Bitte;good morning:Guten Morgen;good night:Gute Nacht;coffee:Kaffee;water:Wasser;train station:Bahnhof;airport:Flughafen;hospital:Krankenhaus;toilet:Toilette;restroom:Toilette;no smoking:Rauchen verboten;keep out:Zutritt verboten;sale:Ausverkauf;new:Neu;free:Kostenlos;help:Hilfe;information:Information;tickets:Fahrkarten;fire exit:Notausgang;emergency exit:Notausgang;wet floor:Rutschgefahr;one way:Einbahnstraße;parking:Parkplatz;thank you very much:Vielen Dank;see you soon:Bis bald;how are you:Wie geht es dir;i love you:Ich liebe dich;welcome to bremen:Willkommen in Bremen;good morning everyone:Guten Morgen zusammen'),
+spa:mkD('bienvenido:Willkommen;salida:Ausgang;entrada:Eingang;abierto:Geöffnet;cerrado:Geschlossen;prohibido fumar:Rauchen verboten;peligro:Gefahr;gracias:Danke;buenos dias:Guten Morgen;estacion:Bahnhof;cuidado:Vorsicht'),
+fra:mkD('bienvenue:Willkommen;sortie:Ausgang;entree:Eingang;ouvert:Geöffnet;ferme:Geschlossen;sortie de secours:Notausgang;merci:Danke;bonjour:Guten Tag;attention:Achtung;gare:Bahnhof'),
+ita:mkD('benvenuti:Willkommen;uscita:Ausgang;ingresso:Eingang;aperto:Geöffnet;chiuso:Geschlossen;grazie:Danke;buongiorno:Guten Morgen;stazione:Bahnhof;attenzione:Achtung;vietato fumare:Rauchen verboten')};
+const DEMO_TR=[['Nice to finally meet you.','Schön, dich endlich kennenzulernen.',0],['Shall we get another coffee?','Wollen wir noch einen Kaffee holen?',0],['¿Dónde está la estación?','Wo ist der Bahnhof?',1],['On y va\u00a0?','Gehen wir los?',2]];
+const CARDS=[['Begrüßung','Stell dich und das Thema vor'],['Der Markt','Drei Zahlen, dann eine Pause'],['Fazit','Zusammenfassen und Fragen öffnen']];
+const DEMO_CHAT=[['Wie spät ist mein nächster Termin?','Um 14:00 Uhr in Raum 204. Du hast noch 25 Minuten.'],['Merk dir: Geschenk für Mama.','Gespeichert. Ich erinnere dich um 18 Uhr.']];
+const DEST=[{n:'Hörsaal 204',k:'204'},{n:'Mensa',k:'mensa'},{n:'Bibliothek',k:'bibliothek'},{n:'Ausgang',k:'ausgang'}];
+
+/* =============== Zustand =============== */
+const S={m:-1,li:0,cam:false,face:'environment',stream:null,auto:false,edit:false,busy:false,err:null};
+const lgChips=()=>`<div class="chips">${LANGS.map((l,i)=>`<button class="chip${i===S.li?' on':''}" data-a="lg" data-v="${i}">${l.s}</button>`).join('')}</div>`;
+
+/* =============== Layout der Karten (Tipp = Größe, Anordnen = frei) =============== */
+let LAY=store.get('iris_lay',{});
+const lay=el=>LAY[S.m+':'+el.dataset.k]||(LAY[S.m+':'+el.dataset.k]={x:0,y:0,s:1,z:0});
+function applyLay(el){const o=lay(el);el.style.setProperty('--dx',o.x+'px');el.style.setProperty('--dy',o.y+'px');el.style.setProperty('--sc',o.s);el.style.zIndex=10+o.z;el.style.opacity=o.z<0?1+o.z*.12:''}
+let sel=null;function select(c){$$('#cards .g.sel').forEach(x=>x.classList.remove('sel'));sel=c;c&&c.classList.add('sel')}
+function setCards(html){$('#cards').innerHTML=html;$$('#cards .g[data-k]').forEach(applyLay);select(null)}
+const P=new Map();let g0=null,gc=null;const pd=()=>{const a=[...P.values()];return a.length<2?1:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)};
+$('#cards').addEventListener('pointerdown',e=>{const c=e.target.closest('.g[data-k]');if(!c||e.target.closest('button,input'))return;
+  try{c.setPointerCapture(e.pointerId)}catch(_){}P.set(e.pointerId,{x:e.clientX,y:e.clientY});gc=c;const o=lay(c);
+  if(P.size===1)g0={x:o.x,y:o.y,s:o.s,d:1,px:e.clientX,py:e.clientY,mv:false};else{g0.s=o.s;g0.d=pd();g0.mv=true}
+  c.style.transition='none';if(S.edit)select(c)});
+$('#cards').addEventListener('pointermove',e=>{if(!P.has(e.pointerId)||!gc)return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});const o=lay(gc);
+  if(P.size>=2){o.s=clamp(g0.s*pd()/g0.d,.5,2.2);g0.mv=true}
+  else{const dx=e.clientX-g0.px,dy=e.clientY-g0.py;if(Math.hypot(dx,dy)>6)g0.mv=true;if(S.edit&&g0.mv){o.x=g0.x+dx;o.y=g0.y+dy}}
+  if(S.edit)applyLay(gc)});
+const pend=e=>{if(!P.has(e.pointerId))return;P.delete(e.pointerId);if(P.size||!gc)return;const c=gc,o=lay(c);c.style.transition='';gc=null;
+  if(!g0.mv&&!S.edit&&!e.target.closest('button,input')){o.s=o.s>1.1?.8:o.s<.9?1:1.25;applyLay(c)}store.set('iris_lay',LAY)};
+$('#cards').addEventListener('pointerup',pend);$('#cards').addEventListener('pointercancel',pend);
+$('#ed').onclick=()=>{S.edit=!S.edit;document.body.classList.toggle('edit',S.edit);$('#ed').textContent=S.edit?'✓':'✎';select(null);
+  if(S.edit&&S.auto)$('#auto').click();if(S.edit)toast('Anordnen: Karte antippen und ziehen',2500)};
+$('#etb').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(!sel){toast('Erst eine Karte antippen');return}const a=b.dataset.a,o=lay(sel);
+  if(a==='-')o.s=Math.max(.5,o.s*.9);if(a==='+')o.s=Math.min(2.2,o.s*1.1);if(a==='front')o.z=Math.min(3,o.z+1);if(a==='back')o.z=Math.max(-2,o.z-1);
+  if(a==='reset')delete LAY[S.m+':'+sel.dataset.k];applyLay(sel);store.set('iris_lay',LAY)};
+
+/* =============== Eingabe-Sheet (statt prompt) =============== */
+let shCb=null;
+function sheet(title,val,ok,cb){shCb=cb;setT('#shT',title);setT('#shOk',ok||'Speichern');const i=$('#shI');i.value=val||'';$('#sh').classList.add('on');setTimeout(()=>i.focus(),120)}
+function shClose(){$('#sh').classList.remove('on');$('#shI').blur()}
+$('#shX').onclick=shClose;$('#shOk').onclick=()=>{const v=$('#shI').value.trim(),cb=shCb;shClose();cb&&cb(v)};
+$('#shI').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#shOk').click()}});
+
+/* =============== Übersetzen (Wörterbuch + Online) =============== */
+const trCache=new Map();
+async function tr(t,lg){const k=norm(t);if(!k)return null;const dk=DICT[lg.ocr]&&DICT[lg.ocr][k];if(dk)return dk;const ck=lg.mm+'|'+t;if(trCache.has(ck))return trCache.get(ck);
+  try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),6000);
+    const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(t.slice(0,300))+'&langpair='+lg.mm+'|de',{signal:ac.signal});clearTimeout(to);
+    const j=await r.json(),d=j&&j.responseData&&j.responseData.translatedText;
+    if(d&&!/MYMEMORY WARNING|INVALID|QUERY LENGTH/i.test(d)){trCache.set(ck,d);return d}}catch(e){}
+  return null}
+
+/* =============== Sprache (Mikrofon) =============== */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const errMsg=e=>({'not-allowed':'Mikrofon blockiert: Safari → „aA“ → Website-Einstellungen → Mikrofon erlauben.','service-not-allowed':'Diktierfunktion ist aus: Einstellungen → Allgemein → Tastatur → „Diktierfunktion“ aktivieren (Siri muss an sein).','network':'Spracherkennung braucht Internet.','audio-capture':'Kein Mikrofon gefunden.','no-speech':'Nichts gehört. Tippe erneut aufs Mikrofon.','language-not-supported':'Diese Sprache wird nicht unterstützt.'}[e]||'Spracherkennung nicht verfügbar'+(e?' ('+e+')':'')+'.');
+const Mic={r:null,err:'',
+  start(lang,o){if(!SR)return 'nosr';this.stop();this.err='';const r=new SR();r.lang=lang;r.interimResults=true;r.continuous=!!o.cont;r.maxAlternatives=1;
+    r.onresult=e=>{const x=e.results[e.results.length-1];if(x&&x[0])o.onText(x[0].transcript.trim(),x.isFinal)};
+    r.onerror=e=>{this.err=e.error||'error'};
+    r.onend=()=>{if(this.r===r)this.r=null;o.onEnd&&o.onEnd(this.err)};
+    try{r.start();this.r=r;return 'ok'}catch(_){return 'fail'}},
+  stop(){const r=this.r;if(r){this.r=null;r.onend=null;r.onresult=null;r.onerror=null;try{r.abort()}catch(_){}}}};
+const FATAL=['not-allowed','service-not-allowed','audio-capture','language-not-supported'];
+function speak(t){try{if(!window.speechSynthesis||!C.speak)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';u.rate=1.02;speechSynthesis.speak(u)}catch(_){}}
+
+/* =============== OCR (Tesseract) =============== */
+const O={w:null,lang:'',p:null,prog:'',errUntil:0};
+async function ensureOCR(l){if(O.w&&O.lang===l)return O.w;if(O.p)return O.p;
+  O.p=(async()=>{if(!window.Tesseract)await withTO(loadJS('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'),25000);
+    if(O.w){await withTO(O.w.reinitialize(l),40000);O.lang=l;return O.w}
+    const paths=['https://tessdata.projectnaptha.com/4.0.0_fast','https://cdn.jsdelivr.net/gh/naptha/tessdata@gh-pages/4.0.0_fast','https://tessdata.projectnaptha.com/4.0.0'];let last;
+    for(const p of paths){try{const w=await withTO(Tesseract.createWorker(l,1,{langPath:p,logger:m=>{if(m.status){O.prog=m.status.includes('language')?'Sprachdaten laden '+Math.round((m.progress||0)*100)+' %':m.status.includes('core')||m.status.includes('tesseract')?'Texterkennung startet …':'';Scan.cbProg&&Scan.cbProg(O.prog)}}}),45000);
+        await w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});O.w=w;O.lang=l;return w}catch(e){last=e}}
+    throw last})().finally(()=>{O.p=null});
+  return O.p}
+function crop(wide){const v=$('#cam');if(!v.videoWidth)return null;const r=$('#sf').getBoundingClientRect(),W=innerWidth,H=innerHeight,vw=v.videoWidth,vh=v.videoHeight,sc=Math.max(W/vw,H/vh),ox=(W-vw*sc)/2,oy=(H-vh*sc)/2;
+  let sx=(r.left-ox)/sc,sy=(r.top-oy)/sc,sw=r.width/sc,sh=r.height/sc;if(wide){const gx=sw*.12,gy=sh*.35;sx-=gx;sy-=gy;sw+=gx*2;sh+=gy*2}
+  sx=clamp(sx,0,vw-2);sy=clamp(sy,0,vh-2);sw=Math.min(sw,vw-sx);sh=Math.min(sh,vh-sy);if(sw<20||sh<20)return null;
+  const cw=Math.round(clamp(sw,640,1100)),ch=Math.max(8,Math.round(sh*cw/sw)),c=document.createElement('canvas');c.width=cw;c.height=ch;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,sx,sy,sw,sh,0,0,cw,ch);
+  const im=x.getImageData(0,0,cw,ch),p=im.data,n=cw*ch,g=new Float32Array(n);let lo=255,hi=0,sum=0;
+  for(let i=0,j=0;j<n;i+=4,j++){const q=.3*p[i]+.59*p[i+1]+.11*p[i+2];g[j]=q;sum+=q;if(q<lo)lo=q;if(q>hi)hi=q}
+  const k=255/Math.max(40,hi-lo),inv=(sum/n-lo)*k<105;
+  for(let y=0;y<ch;y++)for(let xx=0;xx<cw;xx++){const j=y*cw+xx;let q=(g[j]-lo)*k;
+    if(xx>0&&y>0&&xx<cw-1&&y<ch-1){const nb=((g[j-1]+g[j+1]+g[j-cw]+g[j+cw])*.25-lo)*k;q+=(q-nb)*1.1}
+    q=clamp(q,0,255);if(inv)q=255-q;const o=j*4;p[o]=p[o+1]=p[o+2]=q;p[o+3]=255}
+  x.putImageData(im,0,0);return c}
+const cleanT=t=>t.replace(/[^\p{L}\p{N}\s'’.,!?\-:\/]/gu,' ').replace(/\s+/g,' ').trim();
+const validT=(t,conf)=>{const L=(t.match(/\p{L}/gu)||[]).length,len=t.replace(/\s/g,'').length;return conf>=38&&L>=3&&len>0&&L/len>=.5&&t.length<=90};
+const Scan={on:false,cb:null,cbProg:null,busy:false,lang:null,timer:0,
+  start(cb,lang,prog){this.on=true;this.cb=cb;this.cbProg=prog;this.lang=lang;$('#sf').classList.add('show');this.loop()},
+  stop(){this.on=false;clearTimeout(this.timer);this.cb=this.cbProg=null;$('#sf').classList.remove('show','hit');$('#sfT').classList.remove('on')},
+  async loop(){if(!this.on)return;if(S.cam&&!document.hidden&&Date.now()>O.errUntil)await this.once(false);this.timer=setTimeout(()=>this.loop(),180)},
+  async once(manual){if(this.busy||!this.on)return;this.busy=true;const cb=this.cb;
+    try{const l=this.lang||LANGS[S.li].ocr,w=await ensureOCR(l);if(!this.on)return;const c=crop(manual);if(!c){manual&&cb&&cb({raw:'',valid:false,nocam:true});return}
+      let r=await w.recognize(c),txt=cleanT(r.data.text||''),conf=r.data.confidence||0;
+      if(manual&&!validT(txt,conf)){await w.setParameters({tessedit_pageseg_mode:'11'});const r2=await w.recognize(crop(true)||c),t2=cleanT(r2.data.text||'');await w.setParameters({tessedit_pageseg_mode:'6'});if(validT(t2,r2.data.confidence||0)||t2.length>txt.length){txt=t2;conf=r2.data.confidence||0}}
+      if(this.on&&this.cb===cb)cb&&cb({text:txt,raw:txt,conf,valid:validT(txt,conf),manual})
+    }catch(e){O.errUntil=Date.now()+6000;if(this.on&&this.cb)this.cb({error:e})}finally{this.busy=false}}};
+
+/* =============== Kamera =============== */
+async function startCam(f){
+  try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'NoAPI'};
+    if(S.stream)S.stream.getTracks().forEach(t=>t.stop());
+    try{S.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:f},width:{ideal:1920},height:{ideal:1080}},audio:false})}
+    catch(e){if(e.name==='NotAllowedError')throw e;S.stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false})}
+    const v=$('#cam');v.srcObject=S.stream;v.classList.toggle('mir',f==='user');await v.play();
+    try{const tr=S.stream.getVideoTracks()[0];tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{})}catch(_){}
+    S.face=f;S.cam=true;$('#amb').style.opacity=0;return true
+  }catch(e){S.err=e;return false}}
+const camErr=e=>{const n=e&&e.name;return n==='NotAllowedError'?'Zugriff verweigert. In Safari: „aA“ in der Adressleiste → Website-Einstellungen → Kamera → Erlauben. Dann erneut tippen.':n==='NotFoundError'?'Es wurde keine Kamera gefunden.':'Kamera nicht verfügbar. Öffne die Seite direkt in Safari über https.'};
+$('#flip').onclick=async()=>{const ok=await startCam(S.cam?(S.face==='environment'?'user':'environment'):S.face);if(!ok)toast(camErr(S.err),5000)};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.cam)$('#cam').play().catch(()=>{})});
+
+/* =============== MODUS 0: Wegbeschreibung =============== */
+const N={st:'pick',dest:null,steps:[],i:0,rem:0,timer:0,comp:false,base:0,hd:0,sm:0,raf:0,found:null,scanning:false,dir:1};
+function mkRoute(name){let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))%97;const dir=h%2?1:-1;N.dir=dir;
+  return[{t:'Geradeaus gehen',d:6+h%9,turn:0,ic:'↑'},{t:dir>0?'Rechts abbiegen':'Links abbiegen',d:3+h%5,turn:90*dir,ic:dir>0?'↱':'↰'},{t:'Geradeaus bis zur Tür',d:2+h%4,turn:0,ic:'↑'},{t:'Ziel erreicht',d:0,turn:0,ic:'⚑'}]}
+const cum=i=>{let s=0;for(let k=0;k<=i;k++)s+=N.steps[k].turn;return s};
+function navPick(){N.st='pick';clearInterval(N.timer);$('#ar').classList.remove('show');$('#pin').classList.remove('show');$('#sf').classList.toggle('show',N.scanning);
+  setCards(`<div class="g side in" data-k="side"><small>Wegbeschreibung</small><b>Wohin?</b><div class="sub">Wähle ein Ziel oder scanne ein Raumschild.</div></div><div class="g mid in" data-k="mid"><small id="nst">${N.scanning?'Halte ein Raumschild in den Rahmen':'Ziele'}</small><div class="chips">${DEST.map((d,i)=>`<button class="chip" data-a="dest" data-v="${i}">${d.n}</button>`).join('')}</div><div class="chips"><button class="chip${N.scanning?' on':''}" data-a="nscan">🔍 Raumschild scannen</button>${N.found?`<button class="chip on" data-a="ngo">→ ${esc(N.found.n)}</button>`:''}</div></div>`)}
+function navRoute(dest){N.dest=dest;N.steps=mkRoute(dest.n);N.i=0;N.st='route';N.found=null;stopNavScan();$('#ar').classList.add('show');
+  setCards(`<div class="g side in" data-k="side"><small>Nächster Schritt</small><div class="row"><span class="ic" id="nIc">↑</span><span class="n" id="nRem">0 m</span></div><b class="sub" id="nTxt"></b></div><div class="g mid in" data-k="mid"><small>Ziel · ${esc(dest.n)}</small><b id="nEta"></b><div class="o" id="nHint"></div><div class="chips"><button class="chip" data-a="skip">Weiter ›</button><button class="chip${N.comp?' on':''}" data-a="comp">🧭 Kompass</button><button class="chip" data-a="nstop">Abbrechen</button></div></div>`);
+  if(N.comp)N.base=N.hd;navStep(0);clearInterval(N.timer);N.timer=setInterval(navTick,1000);buzz(20)}
+function navStep(i){N.i=i;const s=N.steps[i];N.rem=s.d;setT('#nIc',s.ic);setT('#nTxt',s.t);setT('#nRem',s.d?s.d+' m':'Ziel');
+  if(!N.comp)$('#arin').style.setProperty('--rz',(s.turn?s.turn*.45:0)+'deg');
+  const last=i>=2;$('#pin').classList.toggle('show',last);setT('#pinT',N.dest.n);$('#pin').style.left=N.dir>0?'auto':'12%';$('#pin').style.right=N.dir>0?'12%':'auto';
+  $('#ar').classList.toggle('show',i<3);navEta();
+  if(i===3){toast('Du hast '+N.dest.n+' erreicht ✓',4000);buzz([30,60,30]);clearInterval(N.timer);later(()=>{if(S.m===0&&N.st==='route')navStop()},7000)}}
+function navEta(){let s=N.rem;for(let k=N.i+1;k<N.steps.length;k++)s+=N.steps[k].d;setT('#nEta',N.i>=3?'Angekommen':'Ankunft '+new Date(Date.now()+s/1.3*1000).toTimeString().slice(0,5))}
+function navTick(){if(S.m!==0||N.st!=='route')return;N.rem=Math.max(0,N.rem-1);if(N.steps[N.i].d)setT('#nRem',N.rem+' m');navEta();if(N.rem<=0&&N.i<3)navStep(N.i+1)}
+function navStop(){clearInterval(N.timer);cancelAnimationFrame(N.raf);N.st='pick';N.found=null;navPick()}
+function onOri(e){const h=e.webkitCompassHeading!=null?e.webkitCompassHeading:(e.alpha!=null?(360-e.alpha)%360:null);if(h!=null)N.hd=h}
+async function navComp(){if(N.comp){N.comp=false;removeEventListener('deviceorientation',onOri,true);removeEventListener('deviceorientationabsolute',onOri,true);cancelAnimationFrame(N.raf);$('#arin').classList.remove('lv');toast('Kompass aus',1800);navRender();return}
+  try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){toast('Kompass nicht erlaubt');return}}
+    addEventListener('deviceorientation',onOri,true);addEventListener('deviceorientationabsolute',onOri,true);N.comp=true;N.base=N.hd-cum(N.i);$('#arin').classList.add('lv');toast('Kompass an: Der Pfeil bleibt im Raum',2500);navRender();navLoop()}catch(e){toast('Kompass nicht verfügbar')}}
+function navRender(){const b=$('[data-a="comp"]');b&&b.classList.toggle('on',N.comp)}
+function navLoop(){if(!N.comp||S.m!==0||N.st!=='route')return;let d=((N.base+cum(N.i)-N.hd+540)%360)-180;N.sm+=(d-N.sm)*.2;$('#arin').style.setProperty('--rz',clamp(N.sm,-110,110)+'deg');
+  setT('#nHint',Math.abs(N.sm)>45?(N.sm>0?'Dreh dich nach rechts':'Dreh dich nach links'):'');N.raf=requestAnimationFrame(navLoop)}
+function stopNavScan(){N.scanning=false;Scan.stop()}
+function navScanCb(r){if(S.m!==0||N.st!=='pick')return;if(r.error){setT('#nst','Texterkennung nicht verfügbar. Internet prüfen.');return}
+  if(!r.valid&&!r.manual){return}const k=norm(r.text||'');let f=null;
+  const dk=DEST.find(d=>k.includes(d.k)||(d.k==='ausgang'&&/\b(exit|ausgang)\b/.test(k)));
+  const m=(r.text||'').match(/\b[A-Za-z]?\s?\d{1,3}(?:[.\-]\d{1,3})?\b/);
+  if(dk)f=dk;else if(m)f={n:'Raum '+m[0].replace(/\s+/g,''),k:m[0]};
+  if(f&&(!N.found||N.found.n!==f.n)){N.found=f;setT('#nst','Erkannt: '+f.n);$('#sf').classList.add('hit');buzz(25);navPick();setT('#nst','Erkannt: '+f.n);$('#sf').classList.add('hit')}
+  else if(!f&&r.manual)setT('#nst','Kein Raum erkannt. Näher ran und scharf stellen.')}
+const MODE_NAV={n:'Wegbeschreibung',f:'Umgebung',fk:'speech',
+  enter(){N.st==='route'?navRoute(N.dest):navPick()},
+  leave(){clearInterval(N.timer);cancelAnimationFrame(N.raf);stopNavScan();$('#ar').classList.remove('show');$('#pin').classList.remove('show');$('#arin').classList.remove('lv')},
+  main(){if(N.st==='route'){N.i<3?navStep(N.i+1):navStop()}else navRoute(DEST[0])},
+  demo(k){if(k===0){navStop();navRoute(DEST[0]);return true}if(N.st!=='route')return false;if(N.i<3)navStep(N.i+1);return N.i<3},
+  act:{dest(v){navRoute(DEST[+v])},ngo(){N.found&&navRoute(N.found)},skip(){MODE_NAV.main()},comp:navComp,nstop:navStop,
+    nscan(){if(N.scanning){stopNavScan();navPick()}else{N.scanning=true;$('#sf').classList.add('show');Scan.start(navScanCb,'eng',p=>setT('#nst',p||'Halte ein Raumschild in den Rahmen'));navPick();setT('#nst','Halte ein Raumschild in den Rahmen')}}}};
+
+/* =============== MODUS 1: Live-Übersetzung =============== */
+const L={on:false,hist:[],cur:'',curDe:'',seq:0,tr:0,tries:0,paused:false,demo:0};
+function trBuild(){const lg=LANGS[S.li];
+  setCards(`<div class="g side in" data-k="side"><small id="tlbl">${L.on?'Live · '+lg.n+' → Deutsch':'Übersetzer'}</small><b id="ttl">${L.on?'Ich höre zu':'Echtzeit-Untertitel'}</b><i class="bars"><u></u><u></u><u></u><u></u><u></u></i></div><div class="g mid in" data-k="mid"><div id="hist"></div><div class="o" id="lo"></div><div class="t" id="lt"></div><div class="msg" id="tmsg"></div>${lgChips()}<div class="chips"><button class="mic" id="micB" data-a="mic" aria-label="Mikrofon">🎙</button></div></div>`);trUpdate();trMic()}
+function trUpdate(){const h=$('#hist');if(!h)return;h.innerHTML=L.hist.map(x=>`<div class="pair"><div class="o">${esc(x.o)}</div><div class="t2">${esc(x.d||'…')}</div></div>`).join('');setT('#lo',L.cur||(L.on?'Sprich jetzt in '+LANGS[S.li].n+' …':''));setT('#lt',L.curDe)}
+function trMic(){const b=$('#micB');if(b){b.className='mic'+(L.on?(L.paused?' wait':' rec'):'');b.textContent=L.on?(L.paused?'▶':'■'):'🎙'}}
+function trMsg(t){setT('#tmsg',t||'')}
+function trDemoShow(k){const d=DEMO_TR[k%DEMO_TR.length];L.cur=d[0];L.curDe='';trUpdate();const e=$('#lt');if(e){e.innerHTML=words(d[1]);reveal('#lt .w',130,300)}setT('#tlbl','Erkannt · '+LANGS[d[2]].n+' → Deutsch')}
+function trStart(){if(!SR){toast('Spracherkennung wird hier nicht unterstützt. Nutze Safari (iPhone) oder Chrome.',5000);return}
+  clrT();L.on=true;L.paused=false;L.tries=0;L.cur='';L.curDe='';trMsg('');setT('#tlbl','Live · '+LANGS[S.li].n+' → Deutsch');setT('#ttl','Ich höre zu');trUpdate();trMic();trRun()}
+function trStop(){L.on=false;L.paused=false;Mic.stop();clearTimeout(L.tr);trMic();setT('#ttl','Echtzeit-Untertitel');setT('#tlbl','Übersetzer')}
+function trRun(){if(!L.on||S.m!==1)return;const lg=LANGS[S.li];
+  const r=Mic.start(lg.sr,{cont:true,onText:trText,onEnd:err=>{if(!L.on||S.m!==1)return;
+    if(FATAL.includes(err)){trStop();trMsg(errMsg(err));return}
+    if(++L.tries>8){trPause();return}later(trRun,250)}});
+  if(r!=='ok')trPause()}
+function trPause(){L.paused=true;Mic.stop();trMic();trMsg('Zuhören pausiert. Tippe aufs Mikrofon, um weiterzumachen.')}
+function trText(t,fin){if(!t||S.m!==1)return;L.tries=0;const lg=LANGS[S.li];clearTimeout(L.tr);
+  if(fin){const it={o:t,d:''};L.hist.unshift(it);L.hist=L.hist.slice(0,2);L.cur='';L.curDe='';L.seq++;trUpdate();tr(t,lg).then(d=>{it.d=d||'(keine Übersetzung – Internet?)';if(S.m===1)trUpdate()});return}
+  L.cur=t;setT('#lo',t);const my=++L.seq;L.tr=setTimeout(async()=>{const d=await tr(t,lg);if(my===L.seq&&d&&S.m===1){L.curDe=d;setT('#lt',d)}},700)}
+const MODE_TR={n:'Live-Übersetzung',f:'Sprache',fk:'speech',
+  enter(){L.on=false;L.hist=[];L.cur='';L.curDe='';trBuild();trDemoShow(0)},
+  leave(){trStop()},
+  main(){L.on?(L.paused?(L.paused=false,L.tries=0,trMic(),trMsg(''),trRun()):trStop()):trStart()},
+  demo(k){if(L.on)trStop();trDemoShow(k);return k<3},
+  act:{mic(){MODE_TR.main()},lg(v){S.li=+v;$$('#cards [data-a="lg"]').forEach((b,i)=>b.classList.toggle('on',i===S.li));if(L.on){Mic.stop();L.cur='';L.curDe='';trUpdate();setT('#tlbl','Live · '+LANGS[S.li].n+' → Deutsch');L.tries=0;later(trRun,150)}}}};
+
+/* =============== MODUS 2: Schild lesen =============== */
+const SC={shown:'',miss:0};
+function schildBuild(){const lg=LANGS[S.li];
+  setCards(`<div class="g side in" data-k="side"><small>Schild lesen</small><b>${lg.n} → Deutsch</b><i class="bars"><u></u><u></u><u></u><u></u><u></u></i></div><div class="g mid in" data-k="mid"><small id="ss">Starte Texterkennung …</small><div class="o" id="so">Halte ein Schild oder Blatt in den Rahmen</div><div class="t" id="st"></div>${lgChips()}<div class="chips"><button class="chip on" data-a="scan">🔍 Jetzt scannen</button></div></div>`)}
+function schildClear(){SC.shown='';SC.miss=0;$('#sf').classList.remove('hit');$('#sfT').classList.remove('on');setT('#ss','Suche Text …');setT('#so','Halte ein Schild oder Blatt in den Rahmen');setT('#st','')}
+async function schildCb(r){if(S.m!==2)return;
+  if(r.error){setT('#ss','Texterkennung nicht verfügbar. Internet prüfen, dann „Jetzt scannen“.');return}
+  if(r.nocam){setT('#ss','Keine Kamera aktiv. Erlaube die Kamera (⟲ unten).');return}
+  const lg=LANGS[S.li];
+  if(r.valid){SC.miss=0;const k=norm(r.text);if(k&&(!SC.shown||ed(k,SC.shown)>2)){SC.shown=k;$('#sf').classList.add('hit');buzz(25);setT('#ss','Erkannt · '+lg.n+' ('+Math.round(r.conf)+' %)');setT('#so',r.text);
+      const d=await tr(r.text,lg);if(S.m!==2||SC.shown!==k)return;const e=$('#st');if(e){e.innerHTML=words(d||'Keine Übersetzung (Internet?)');reveal('#st .w',110,0)}
+      const f=$('#sfT');f.textContent=d||'';f.classList.toggle('on',!!d)}}
+  else{if(++SC.miss>=4&&SC.shown)schildClear();else if(!SC.shown){setT('#ss','Suche Text …');setT('#so',r.raw&&r.raw.length>2?'Lese … '+r.raw.slice(0,36):'Halte ein Schild oder Blatt in den Rahmen');if(r.manual)setT('#ss','Nichts Lesbares gefunden. Näher ran, ruhig halten, gutes Licht.')}}}
+const MODE_SCH={n:'Schild lesen',f:'Text',fk:'text',
+  enter(){SC.shown='';SC.miss=0;schildBuild();Scan.start(schildCb,null,p=>{if(S.m===2&&!SC.shown)setT('#ss',p||'Suche Text …')});if(!S.cam)setT('#ss','Keine Kamera aktiv. Erlaube die Kamera (⟲ unten).')},
+  leave(){Scan.stop()},
+  main(){SC.shown='';Scan.once(true)},
+  demo(k){return false},
+  act:{scan(){SC.shown='';SC.miss=0;setT('#ss','Scanne …');Scan.once(true)},lg(v){S.li=+v;schildBuild();schildClear();Scan.lang=null}}};
+
+/* =============== MODUS 3: Merkzettel =============== */
+let notes=store.get('iris_notes',[]);if(!Array.isArray(notes))notes=[];
+const rel=ts=>{const m=Math.round((Date.now()-ts)/60000);return m<1?'gerade eben':m<60?'vor '+m+' Min.':m<1440?'vor '+Math.round(m/60)+' Std.':'vor '+Math.round(m/1440)+' T.'};
+function snap(){const v=$('#cam');if(!S.cam||!v.videoWidth)return null;try{const c=document.createElement('canvas');c.width=180;c.height=Math.round(180*v.videoHeight/v.videoWidth);c.getContext('2d').drawImage(v,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)}catch(_){return null}}
+function flash(){const f=$('#flash');f.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove('on')))}
+function noteBuild(msg){
+  setCards(`<div class="g side in" data-k="side"><small>Merkzettel</small><b id="nc">${notes.length} ${notes.length===1?'Notiz':'Notizen'}</b></div><div class="g mid in" data-k="mid"><small id="nl">${msg||'Sag „Merk dir …“ oder tippe'}</small>${notes.slice(0,3).map((x,k)=>`<div class="nt">${x.img?`<img class="ph" src="${x.img}" alt="">`:'<div class="ph"></div>'}<span>${esc(x.t)}<br><small style="margin:0;opacity:.6;letter-spacing:.05em">${rel(x.ts)}</small></span><button data-a="ndel" data-v="${k}" aria-label="Löschen">×</button></div>`).join('')||'<div class="o">Noch nichts gemerkt. Ein Foto vom Moment wird mit gespeichert.</div>'}<div class="chips"><button class="mic" id="nmic" data-a="nvoice" aria-label="Sprechen">🎙</button><button class="chip" data-a="ntype">⌨ Tippen</button></div></div>`)}
+function noteAdd(t,img){t=cap(t.trim());if(!t)return;notes.unshift({t,img,ts:Date.now()});notes=notes.slice(0,8);if(!store.set('iris_notes',notes)){notes.forEach(n=>n.img=null);store.set('iris_notes',notes)}buzz(30);toast('Gespeichert ✓'+(img?' · mit Foto':''),2500);if(S.m===3)noteBuild('Gespeichert ✓')}
+function noteVoice(){const img=snap();flash();if(!SR){noteType(img);return}let got=false;
+  setT('#nl','IRIS hört zu …');const b=$('#nmic');b&&(b.className='mic rec');
+  const r=Mic.start('de-DE',{cont:false,onText:(t,fin)=>{if(!t||got||S.m!==3)return;setT('#nl',t);if(fin){got=true;Mic.stop();const c=t.replace(/^(bitte\s+)?(merk(e)?\s+dir|notiere)\s*[:,]?\s*/i,'').trim();noteAdd(c||t,img)}},
+    onEnd:err=>{if(got||S.m!==3)return;noteBuild(err&&err!=='no-speech'?errMsg(err):'Nichts gehört. Tippe aufs Mikrofon.')}});
+  if(r!=='ok')noteBuild('Mikrofon nicht startbar. Tippe stattdessen auf „Tippen“.');
+  later(()=>{if(!got&&Mic.r){Mic.stop();if(S.m===3)noteBuild('Nichts gehört. Tippe aufs Mikrofon.')}},10000)}
+function noteType(img){img=img===undefined?snap():img;sheet('Was soll sich IRIS merken?','','Merken',v=>{if(v)noteAdd(v,img)})}
+const MODE_NOTE={n:'Merkzettel',f:'Notizen',fk:'speech',enter(){noteBuild()},leave(){},main(){noteVoice()},demo(){return false},
+  act:{nvoice(){noteVoice()},ntype(){noteType()},ndel(v){notes.splice(+v,1);store.set('iris_notes',notes);noteBuild('Gelöscht')}}};
+
+/* =============== MODUS 4: Klassenraum (Gesichter) =============== */
+const FC=$('#fcv'),fx=FC.getContext('2d');
+const F={det:null,st:0,tracks:[],id:1,tile:0,tiles:[],last:0,gap:70,pass:0,failUntil:0,raf:0,tapsOn:false,lastCount:0};
+function fcSize(){const d=Math.min(devicePixelRatio||1,2);FC.width=innerWidth*d;FC.height=innerHeight*d;fx.setTransform(d,0,0,d,0,0)}addEventListener('resize',fcSize);fcSize();
+async function faceInit(){if(F.det||F.st===1)return;F.st=1;setT('#fst','Lade Gesichtserkennung …');
+  try{const B='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',M=await withTO(import(B+'/+esm'),30000),fs=await withTO(M.FilesetResolver.forVisionTasks(B+'/wasm'),30000);
+    const mk=d=>M.FaceDetector.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite',delegate:d},runningMode:'IMAGE',minDetectionConfidence:.5});
+    try{F.det=await withTO(mk('GPU'),30000)}catch(_){F.det=await withTO(mk('CPU'),30000)}F.st=3;setT('#fst','Suche Gesichter …')}
+  catch(e){F.st=0;F.failUntil=Date.now()+12000;setT('#fst','Gesichtserkennung nicht verfügbar. Internet prüfen.')}}
+function mkTiles(v){const vw=v.videoWidth,vh=v.videoHeight,ts=Math.round(Math.max(320,Math.min(vw,vh)*.4)),st=Math.round(ts*.75),ax=[],ay=[];
+  for(let x=0;x<vw-ts;x+=st)ax.push(x);ax.push(Math.max(0,vw-ts));for(let y=0;y<vh-ts;y+=st)ay.push(y);ay.push(Math.max(0,vh-ts));
+  F.tiles=[];ay.forEach(y=>ax.forEach(x=>F.tiles.push({x,y,s:Math.min(ts,vw,vh)})));F.tv=vw+'x'+vh}
+function iou(a,b){const x1=Math.max(a.tx,b.x),y1=Math.max(a.ty,b.y),x2=Math.min(a.tx+a.tw,b.x+b.w),y2=Math.min(a.ty+a.th,b.y+b.h),i=Math.max(0,x2-x1)*Math.max(0,y2-y1);return i/(a.tw*a.th+b.w*b.h-i||1)}
+function addDets(res,ox,oy,sx,sy,now){((res&&res.detections)||[]).forEach(d=>{const b=d.boundingBox;if(!b)return;const q={x:ox+b.originX*sx,y:oy+b.originY*sy,w:b.width*sx,h:b.height*sy};
+  let best=null,bs=0;F.tracks.forEach(t=>{const s=iou(t,q),cd=Math.hypot(t.tx+t.tw/2-q.x-q.w/2,t.ty+t.th/2-q.y-q.h/2),sc=s>.15?s:(cd<Math.max(t.tw,q.w)*.4?.1:0);if(sc>bs){bs=sc;best=t}});
+  if(best){const r=(q.w*q.h)/(best.tw*best.th);if(r>.55&&r<1.8){best.tx+=(q.x-best.tx)*.6;best.ty+=(q.y-best.ty)*.6;best.tw+=(q.w-best.tw)*.6;best.th+=(q.h-best.th)*.6}best.seen=now}
+  else F.tracks.push({id:F.id++,x:q.x,y:q.y,w:q.w,h:q.h,tx:q.x,ty:q.y,tw:q.w,th:q.h,seen:now,name:''})})}
+function detectPass(v,now){const t0=performance.now();
+  if(F.tv!==v.videoWidth+'x'+v.videoHeight)mkTiles(v);
+  try{addDets(F.det.detect(v),0,0,1,1,now);const t=F.tiles[F.tile++%F.tiles.length];
+    if(t){const c=F.tc||(F.tc=document.createElement('canvas')),T=Math.min(t.s,512);if(c.width!==T){c.width=c.height=T}c.getContext('2d').drawImage(v,t.x,t.y,t.s,t.s,0,0,T,T);addDets(F.det.detect(c),t.x,t.y,t.s/T,t.s/T,now)}}catch(e){}
+  F.gap=clamp((performance.now()-t0)*1.6,60,260);
+  F.tracks=F.tracks.filter(t=>now-t.seen<(t.name?45000:3500));
+  for(let i=0;i<F.tracks.length;i++)for(let j=i+1;j<F.tracks.length;j++){const a=F.tracks[i],b=F.tracks[j];if(iou(a,{x:b.tx,y:b.ty,w:b.tw,h:b.th})>.55){const dead=a.name&&!b.name?b:(b.name&&!a.name?a:(a.seen<b.seen?a:b));F.tracks=F.tracks.filter(t=>t!==dead);i=-1;break}}}
+function v2s(v){const W=innerWidth,H=innerHeight,sc=Math.max(W/v.videoWidth,H/v.videoHeight),ox=(W-v.videoWidth*sc)/2,oy=(H-v.videoHeight*sc)/2,mir=S.face==='user';
+  return b=>{let x=ox+b.x*sc,y=oy+b.y*sc,w=b.w*sc,h=b.h*sc;if(mir)x=W-x-w;const px=w*.1,py=h*.16;return{x:x-px,y:y-py*1.3,w:w+px*2,h:h+py*2.1}}}
+function brackets(x,y,w,h,l,a){fx.globalAlpha=a;fx.beginPath();fx.moveTo(x,y+l);fx.lineTo(x,y);fx.lineTo(x+l,y);fx.moveTo(x+w-l,y);fx.lineTo(x+w,y);fx.lineTo(x+w,y+l);fx.moveTo(x+w,y+h-l);fx.lineTo(x+w,y+h);fx.lineTo(x+w-l,y+h);fx.moveTo(x+l,y+h);fx.lineTo(x,y+h);fx.lineTo(x,y+h-l);fx.stroke()}
+function faceDraw(now){fx.clearRect(0,0,innerWidth,innerHeight);const v=$('#cam');if(!v.videoWidth)return;const map=v2s(v),life=Math.max(2600,F.tiles.length*F.gap*1.5);let vis=0,nm=0;
+  fx.lineWidth=2;fx.lineCap='round';fx.lineJoin='round';fx.strokeStyle='#9defff';fx.shadowColor='rgba(157,239,255,.7)';fx.shadowBlur=8;
+  F.tracks.forEach(t=>{t.x+=(t.tx-t.x)*.3;t.y+=(t.ty-t.y)*.3;t.w+=(t.tw-t.w)*.3;t.h+=(t.th-t.h)*.3;const age=now-t.seen,a=age<life-800?1:Math.max(0,(life-age)/800);t.a=a;if(a<.03)return;
+    const r=map(t),l=clamp(Math.min(r.w,r.h)*.28,6,22);vis++;if(t.name)nm++;t.r=r;brackets(r.x,r.y,r.w,r.h,l,a);
+    if(t.name){fx.shadowBlur=0;fx.globalAlpha=a;fx.font='500 12px Lexend,system-ui,sans-serif';const tw=fx.measureText(t.name).width+16,lx=r.x+r.w/2-tw/2,ly=r.y-26;fx.fillStyle='rgba(6,20,28,.78)';fx.beginPath();fx.roundRect?fx.roundRect(lx,ly,tw,20,10):fx.rect(lx,ly,tw,20);fx.fill();fx.fillStyle='#9defff';fx.fillText(t.name,lx+8,ly+14);fx.shadowBlur=8}});
+  fx.globalAlpha=1;F.vis=vis;F.nm=nm}
+function faceLoop(now){F.raf=requestAnimationFrame(faceLoop);
+  if(S.m!==4||J.on){if(F.drawn){fx.clearRect(0,0,innerWidth,innerHeight);F.drawn=false}return}
+  F.drawn=true;const v=$('#cam');
+  if(!F.det){if(S.cam&&F.st===0&&Date.now()>F.failUntil)faceInit();if(!S.cam)setT('#fst','Keine Kamera aktiv. Erlaube die Kamera (⟲ unten).');return}
+  if(S.cam&&v.readyState>=2&&now-F.last>=F.gap){F.last=now;detectPass(v,now)}
+  faceDraw(now);if(now-F.lc>400||!F.lc){F.lc=now;setT('#fst',F.vis?F.vis+(F.vis===1?' Person':' Personen')+' im Blick':'Suche Gesichter …');setT('#fsub',F.nm?F.nm+' benannt':'Tippe auf einen Rahmen, um einen Namen zu setzen')}}
+FC.addEventListener('pointerup',e=>{if(S.m!==4)return;let best=null,bd=1e9;F.tracks.forEach(t=>{if(!t.r||t.a<.2)return;const r=t.r,cx=r.x+r.w/2,cy=r.y+r.h/2,pad=14;
+    if(e.clientX>=r.x-pad&&e.clientX<=r.x+r.w+pad&&e.clientY>=r.y-pad&&e.clientY<=r.y+r.h+pad){const d=Math.hypot(e.clientX-cx,e.clientY-cy);if(d<bd){bd=d;best=t}}});
+  if(best){const t=best;sheet('Name für diese Person','' +(t.name||''),'Speichern',v=>{t.name=v.slice(0,24);t.seen=performance.now();if(v)toast('Benannt: '+v,1800)})}});
+requestAnimationFrame(faceLoop);
+const MODE_FACE={n:'Klassenraum',f:'Gesichter',fk:'face',
+  enter(){FC.classList.add('tap');setCards(`<div class="g side in" data-k="side"><small>Klassenraum</small><b id="fst">${F.det?'Suche Gesichter …':'Lade Gesichtserkennung …'}</b><div class="sub" id="fsub">Tippe auf einen Rahmen, um einen Namen zu setzen</div></div><div class="g mid in" data-k="mid"><small>Dezent markiert</small><div class="o">Erkennt bis zu 30 Personen im Raum und verfolgt sie. Alles passiert auf deinem Gerät, nichts wird hochgeladen.</div><div class="chips"><button class="chip" data-a="fclear">Namen löschen</button></div></div>`)},
+  leave(){FC.classList.remove('tap');fx.clearRect(0,0,innerWidth,innerHeight)},
+  main(){toast('Tippe direkt auf einen Rahmen, um ihn zu benennen',2500)},demo(){return false},
+  act:{fclear(){F.tracks.forEach(t=>t.name='');toast('Namen gelöscht',1500)}}};
+
+/* =============== MODUS 5: Iris Chat =============== */
+const C={log:[],busy:false,speak:true,hist:[]};
+const SYS='Du bist IRIS, der Sprachassistent einer KI-Kontaktlinse. Antworte immer auf Deutsch, freundlich und in höchstens zwei kurzen Sätzen.';
+const JOKES=['Warum können Geister so schlecht lügen? Weil man durch sie hindurchsieht.','Was sagt ein Auge zum anderen? Zwischen uns bleibt etwas in der Nase.','Warum nehmen Informatiker einen Regenschirm mit? Wegen der Cloud.'];
+function intent(q){const s=q.toLowerCase().trim(),d=new Date();let m;
+  if((m=s.match(/^(?:bitte\s+)?(?:merk(?:e)?\s+dir|notiere)\s*[:,]?\s*(.+)/)))return{t:'Gespeichert: '+cap(m[1])+'.',act:()=>noteAdd(m[1],snap())};
+  if((m=s.match(/(?:weg|navigier\w*|bring mich|führ\w*\s+mich|route).*?(mensa|bibliothek|ausgang|(?:raum|hörsaal|saal)\s*\d{1,3})/))){const dd=DEST.find(x=>m[1].includes(x.k))||{n:cap(m[1]),k:m[1]};return{t:'Okay, ich navigiere dich zu '+dd.n+'.',act:()=>later(()=>{enterMode(0);later(()=>navRoute(dd),700)},1500)}}
+  if(/wie sp(ä|ae)t|uhrzeit|wie viel uhr/.test(s))return{t:'Es ist '+clock()+' Uhr.'};
+  if(/welcher tag|welches datum|welchen tag|datum|wochentag/.test(s))return{t:'Heute ist '+d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.'};
+  if((m=s.match(/(\d+(?:[.,]\d+)?)\s*(plus|\+|minus|-|mal|x|\*|geteilt durch|durch|:|\/)\s*(\d+(?:[.,]\d+)?)/))){const a=parseFloat(m[1].replace(',','.')),b=parseFloat(m[3].replace(',','.')),o=m[2];
+    const r=/plus|\+/.test(o)?a+b:/minus|-/.test(o)?a-b:/mal|x|\*/.test(o)?a*b:b?a/b:null;return{t:r==null?'Durch null kann ich nicht teilen.':'Das ergibt '+String(Math.round(r*100)/100).replace('.',',')+'.'}}
+  if(/^(hallo|hi|hey|moin|guten (morgen|tag|abend))/.test(s))return{t:'Hallo! Ich bin IRIS. Was kann ich für dich tun?'};
+  if(/wer bist du|wie hei(ß|ss)t du/.test(s))return{t:'Ich bin IRIS, der Assistent deiner KI-Linse.'};
+  if(/was kannst du|hilfe|was machst du/.test(s))return{t:'Ich beantworte einfache Fragen, rechne, sage Uhrzeit und Datum, merke mir Notizen und zeige dir den Weg.'};
+  if(/danke/.test(s))return{t:'Sehr gern!'};
+  if(/witz/.test(s))return{t:JOKES[Math.floor(Math.random()*JOKES.length)]};
+  return null}
+async function llm(q){const msgs=[{role:'system',content:SYS},...C.hist.slice(-6),{role:'user',content:q}];
+  try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),14000);
+    const r=await fetch('https://text.pollinations.ai/openai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'openai',messages:msgs,max_tokens:140,private:true}),signal:ac.signal});clearTimeout(to);
+    const txt=await r.text();let a=txt;try{const j=JSON.parse(txt);a=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||''}catch(_){}
+    if(r.ok&&a&&a.length<700)return a.trim()}catch(e){}
+  try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),14000);const r=await fetch('https://text.pollinations.ai/'+encodeURIComponent(q)+'?system='+encodeURIComponent(SYS)+'&model=openai&private=true',{signal:ac.signal});clearTimeout(to);const a=(await r.text()).trim();if(r.ok&&a&&a.length<700&&a[0]!=='{')return a}catch(e){}
+  return null}
+function chatRender(){const e=$('#cv');if(!e)return;e.innerHTML=C.log.slice(-4).map(x=>x.r==='u'?`<p class="u">Du: ${esc(x.t)}</p>`:`<p class="a${x.anim?'" id="lastA':''}">${x.anim?words(x.t):esc(x.t)}</p>`).join('');
+  const l=C.log[C.log.length-1];if(l&&l.anim){l.anim=false;$$('#lastA .w').forEach((w,k)=>later(()=>w.classList.add('v'),k*70))}const b=e.parentElement;b&&(b.scrollTop=b.scrollHeight)}
+const setCl=t=>setT('#cl',t);
+async function chatAsk(q){if(C.busy||!q)return;C.busy=true;C.log.push({r:'u',t:q});chatRender();setCl('IRIS denkt …');chatMic();
+  let res=intent(q),a;if(res){a=res.t}else{a=await llm(q);if(a){C.hist.push({role:'user',content:q},{role:'assistant',content:a});C.hist=C.hist.slice(-10)}else a='Dazu brauche ich Internet. Frag mich nach Uhrzeit, Datum oder Rechenaufgaben, oder sag „Merk dir …“.'}
+  C.busy=false;if(S.m!==5){res&&res.act&&res.act();return}C.log.push({r:'a',t:a,anim:true});chatRender();setCl('IRIS · bereit');chatMic();speak(a);res&&res.act&&res.act()}
+function chatMic(){const b=$('#cmic');if(b){b.className='mic'+(Mic.r?' rec':'');b.textContent=Mic.r?'■':'🎙'}}
+function chatVoice(){if(C.busy)return;if(Mic.r){Mic.stop();setCl('IRIS · bereit');chatMic();return}
+  try{if(window.speechSynthesis&&C.speak)speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(_){}
+  if(!SR){toast('Spracherkennung wird hier nicht unterstützt. Nutze „Tippen“.',4500);return}
+  let got=false;setCl('IRIS hört zu …');
+  const r=Mic.start('de-DE',{cont:false,onText:(t,fin)=>{if(!t||got||S.m!==5)return;setCl('„'+t+'“');if(fin){got=true;Mic.stop();chatMic();chatAsk(t)}},
+    onEnd:err=>{if(got||S.m!==5)return;chatMic();setCl(err&&err!=='no-speech'?errMsg(err):'Nichts gehört. Tippe erneut.');if(err&&FATAL.includes(err))toast(errMsg(err),6000)}});
+  if(r!=='ok')setCl('Mikrofon nicht startbar. Nutze „Tippen“.');chatMic()}
+const MODE_CHAT={n:'Iris Chat',f:'Dialog',fk:'speech',
+  enter(){setCards(`<div class="g mid in" data-k="mid"><small id="cl">IRIS · bereit</small><div id="cvw" style="max-height:28vh;overflow:hidden"><div class="cv" id="cv"></div></div><div class="chips"><button class="mic" id="cmic" data-a="cvoice" aria-label="Sprechen">🎙</button><button class="chip" data-a="ctype">⌨ Tippen</button><button class="chip${C.speak?' on':''}" data-a="cspeak">${C.speak?'🔊':'🔇'}</button></div></div>`);
+    if(!C.log.length)C.log.push({r:'a',t:'Hallo, ich bin IRIS. Frag mich etwas, zum Beispiel: Wie spät ist es?'});chatRender()},
+  leave(){Mic.stop();try{window.speechSynthesis&&speechSynthesis.cancel()}catch(_){}},
+  main(){chatVoice()},
+  demo(k){const d=DEMO_CHAT[k];if(!d)return false;C.log.push({r:'u',t:d[0]});chatRender();setCl('IRIS denkt …');later(()=>{C.log.push({r:'a',t:d[1],anim:true});chatRender();setCl('IRIS · bereit')},1700);return k<DEMO_CHAT.length-1},
+  act:{cvoice(){chatVoice()},ctype(){sheet('Frag IRIS etwas','','Senden',v=>{if(v)chatAsk(v)})},cspeak(v,b){C.speak=!C.speak;b.textContent=C.speak?'🔊':'🔇';b.classList.toggle('on',C.speak);if(!C.speak&&window.speechSynthesis)speechSynthesis.cancel()}}};
+
+/* =============== MODUS 6: Karteikarten =============== */
+const K={i:0,vt:192};
+function cardBuild(){const v=CARDS[K.i%3];setCards(`<div class="g side in" data-k="side"><small>Vortrag</small><span class="n" id="tm">${mmss(K.vt)}</span><b class="sub">von 10:00 Minuten</b><div class="bar"><i id="tb"></i></div></div><div class="g mid in" data-k="mid"><small>Karte ${K.i%3+1} von 3</small><b class="big">${v[0]}</b><div class="o">${v[1]}</div><div class="dots">${CARDS.map((_,k)=>`<i class="${k==K.i%3?'on':''}"></i>`).join('')}</div></div>`);cardTick(0)}
+function cardTick(d){K.vt+=d;setT('#tm',mmss(K.vt));const b=$('#tb');b&&(b.style.width=Math.min(100,K.vt/6)+'%')}
+const MODE_CARD={n:'Karteikarten',f:'Vortrag',fk:'speech',enter(){cardBuild()},leave(){},main(){K.i++;cardBuild()},demo(k){if(k>0){K.i++;cardBuild()}return k<2},act:{}};
+
+/* =============== Modus-Steuerung =============== */
+const MODES=[MODE_NAV,MODE_TR,MODE_SCH,MODE_NOTE,MODE_FACE,MODE_CHAT,MODE_CARD],AUTO=[0,1,5,6],DWELL=[4200,5600,0,0,0,6800,4400];
+function stat(){const M=MODES[S.m];$('#stat').textContent=J.on?`◉ IRIS AI · ASSISTENT · ${clock()}`:M?`◉ IRIS AI · ${M.n.toUpperCase()} · ${clock()}`:'IRIS AI'}
+function stopAll(){const M=MODES[S.m];M&&M.leave&&M.leave();clrT();Mic.stop();Scan.stop();try{window.speechSynthesis&&speechSynthesis.cancel()}catch(_){}}
+function blink(cb){document.body.classList.add('shut');setTimeout(()=>{cb&&cb();document.body.classList.remove('shut')},200)}
+function enterMode(k,instant){if(J.on)jClose(true);if(S.busy||k===S.m&&!instant)return;S.busy=true;
+  const doIt=()=>{try{stopAll();S.m=k;const M=MODES[k];document.body.classList.remove('f-text','f-face','f-speech');document.body.classList.add('f-'+M.fk);select(null);stat();M.enter()}catch(e){console.error(e);toast('Modus konnte nicht starten')}finally{S.busy=false}};
+  instant?doIt():blink(doIt);closeMenu();buzz(15)}
+let autoT=0,autoK=0;
+function autoTick(){if(!S.auto)return;const M=MODES[S.m];let more=false;try{more=M.demo?M.demo(autoK):false}catch(e){}
+  if(more&&AUTO.includes(S.m)){autoK++;autoT=setTimeout(autoTick,DWELL[S.m]||5000)}else{const ai=AUTO.indexOf(S.m),nx=AUTO[(ai+1)%AUTO.length];autoK=0;enterMode(nx);autoT=setTimeout(autoTick,1200)}}
+$('#auto').onclick=()=>{const b=$('#auto');S.auto=!S.auto;b.classList.toggle('on',S.auto);b.textContent=S.auto?'❚❚ Auto-Demo':'▶ Auto-Demo';clearTimeout(autoT);autoK=0;
+  if(S.auto){if(!AUTO.includes(S.m)){enterMode(AUTO[0]);autoT=setTimeout(autoTick,1500)}else autoT=setTimeout(autoTick,600)}};
+$('#cards').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const M=MODES[S.m];M&&M.act&&M.act[b.dataset.a]&&M.act[b.dataset.a](b.dataset.v,b)});
+
+/* Smart Ring: tippen = Aktion, halten = Menü */
+const MENU=$('#menu'),ring=$('#ring');let held=false,hm=0,menuOpen=false;
+MODES.forEach((M,k)=>{const b=document.createElement('button');b.textContent=M.n;b.onclick=()=>{enterMode(k)};MENU.append(b)});
+function openMenu(){menuOpen=true;MENU.classList.add('on');ring.classList.add('open');[...MENU.children].forEach((b,k)=>b.classList.toggle('sel',k===S.m))}
+function closeMenu(){menuOpen=false;MENU.classList.remove('on');ring.classList.remove('open')}
+ring.onpointerdown=()=>{held=false;ring.classList.add('hold');hm=setTimeout(()=>{held=true;ring.classList.remove('hold');menuOpen?closeMenu():openMenu();buzz(30)},550)};
+ring.onpointerup=ring.onpointerleave=ring.onpointercancel=()=>{clearTimeout(hm);ring.classList.remove('hold')};
+ring.onclick=()=>{if(held){held=false;return}if(menuOpen){closeMenu();return}if(J.on){buzz(10);jOrb();return}const M=MODES[S.m];buzz(10);try{M&&M.main&&M.main()}catch(e){console.error(e)}};
+ring.oncontextmenu=e=>e.preventDefault();
+
+/* =============== IRIS AI: Sprachassistent (Gemini) =============== */
+const GB='https://generativelanguage.googleapis.com/v1beta',DEF_MODEL='gemini-3.8-flash';
+const J={on:false,st:'ready',key:String(store.get('iris_gem_key','')||''),model:String(store.get('iris_gem_model','')||DEF_MODEL),hist:[],gen:0,ms:null,mr:null,an:null,src:null,ctx:null,chunks:[],mime:'',t0:0,lastV:0,speech:false,manual:false,noise:0,nn:0,lvl:0,raf:0,ac:null,timedOut:false,head:'',inHead:true,carry:'',ans:'',tr:'',q:[],drip:0,done:false,fin:''};
+const jSys=()=>`Du bist IRIS, der Sprachassistent einer KI-Kontaktlinse (Konzept-Demo, Stil wie Jarvis aus Iron Man). Du siehst durch die Kamera genau das, was der Träger sieht: Das Bild ist seine aktuelle Sicht, das Audio ist seine gesprochene Frage.
+ANTWORT: Deutsch, kurz, präzise, souverän, leicht charmant. Höchstens 2 bis 3 Sätze, außer der Träger bittet ausdrücklich um Details. Kein Markdown, keine Aufzählungen, keine Emojis.
+SICHT: Beschreibe und erkläre nur, was auf dem Bild wirklich erkennbar ist. Wenn du etwas nicht sicher erkennst (unscharf, zu dunkel, zu klein, verdeckt), sag das offen, nenne höchstens eine als Vermutung gekennzeichnete beste Annahme und rate nicht. Erkenne keine Personen an ihrem Gesicht; beschreibe sie nur neutral.
+GEDÄCHTNIS: Beziehe dich auf den bisherigen Gesprächsverlauf, wenn es passt.
+FORMAT (zwingend bei jeder Antwort): Zeile 1 beginnt mit "F: " und enthält die wörtliche Transkription der gesprochenen Frage (höchstens 25 Wörter). Zeile 2 enthält nur "###". Ab Zeile 3 steht deine Antwort. Wenn du die Frage nicht verstehst, schreibe "F: (unverständlich)" und bitte in der Antwort kurz um Wiederholung.
+Heute ist ${new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}.`;
+const JL={ready:'Bereit · tippe auf die Iris',listen:'Ich höre zu …',think:'Ich denke nach …',speak:'IRIS antwortet'};
+function jState(s){J.st=s;$('#jv').className='st-'+s;setT('#jst',!J.key&&s==='ready'?'API-Key fehlt · tippe auf ⚙':JL[s]);setT('#jorb .ico',s==='listen'?'■':s==='think'?'✕':'🎙')}
+const jCard=()=>{const has=$('#jq').textContent||$('#ja').textContent||$('#je').textContent;$('#jcard').classList.toggle('has',!!has)};
+function jOpen(){if(J.on||!document.body.classList.contains('live'))return;if(S.edit)$('#ed').click();if(S.auto)$('#auto').click();
+  stopAll();J.on=true;select(null);document.body.classList.add('assist');jReset();jState('ready');stat();
+  if(!J.key)later(()=>jSettings('Für den Assistenten brauchst du einen kostenlosen Gemini-API-Key.'),500)}
+function jClose(silent){if(!J.on)return;J.on=false;jCancel(true);document.body.classList.remove('assist');$('#jp').classList.remove('on');stat();if(!silent)enterMode(S.m,true)}
+function jReset(){clearInterval(J.drip);J.drip=0;J.q=[];J.head='';J.inHead=true;J.carry='';J.ans='';J.tr='';J.done=false;J.fin='';J.timedOut=false;setT('#jq','');setT('#je','');const a=$('#ja');a&&(a.innerHTML='');jCard()}
+function jCancel(silent){J.gen++;if(J.ac){try{J.ac.abort()}catch(_){}J.ac=null}if(J.mr&&J.mr.state!=='inactive'){J.mr.onstop=null;try{J.mr.stop()}catch(_){}}J.mr=null;jRecCleanup();clearInterval(J.drip);J.drip=0;J.q=[];J.done=false;if(!silent)jState('ready')}
+function jErr(msg){clearInterval(J.drip);J.drip=0;J.q=[];J.done=false;if(J.ac){try{J.ac.abort()}catch(_){}J.ac=null}jRecCleanup();J.gen++;setT('#je',msg);jState('ready');jCard();buzz(40)}
+function jOrb(){if(!J.on)return;if(J.st==='listen'){jRecStop(true);return}if(J.st==='think'){jCancel();return}jRecStart()}
+const micErr=e=>{const n=e&&e.name;return n==='NotAllowedError'||n==='SecurityError'?'Mikrofon blockiert: Safari → „aA“ → Website-Einstellungen → Mikrofon erlauben.':n==='NotFoundError'?'Kein Mikrofon gefunden.':n==='NotReadableError'?'Das Mikrofon wird gerade von einer anderen App genutzt.':'Mikrofon nicht verfügbar'+(n?' ('+n+')':'')+'.'};
+
+/* Aufnahme (MediaRecorder) mit Stille-Erkennung */
+async function jRecStart(){
+  if(!J.key){jSettings('Bitte zuerst deinen Gemini-API-Key eingeben.');return}
+  if(!window.MediaRecorder||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){jErr('Aufnahme wird von diesem Browser nicht unterstützt. Nutze Safari ab iOS 14.5.');return}
+  jCancel(true);jReset();const gen=++J.gen;
+  try{J.ctx=J.ctx||new (window.AudioContext||window.webkitAudioContext)();J.ctx.resume&&J.ctx.resume()}catch(_){}
+  let ms;try{ms=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){if(gen===J.gen)jErr(micErr(e));return}
+  if(gen!==J.gen||!J.on){ms.getTracks().forEach(t=>t.stop());return}
+  J.ms=ms;J.an=null;
+  try{J.src=J.ctx.createMediaStreamSource(ms);J.an=J.ctx.createAnalyser();J.an.fftSize=1024;J.src.connect(J.an)}catch(_){J.an=null}
+  const mime=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||'';
+  let mr;try{mr=new MediaRecorder(ms,mime?{mimeType:mime}:undefined)}catch(e){jErr('Aufnahme konnte nicht starten ('+(e.name||'Fehler')+').');return}
+  J.mr=mr;J.chunks=[];J.mime=mr.mimeType||mime;J.manual=false;
+  mr.ondataavailable=e=>{if(e.data&&e.data.size)J.chunks.push(e.data)};mr.onstop=()=>jRecDone(gen);
+  try{mr.start(250)}catch(e){jErr('Aufnahme konnte nicht starten.');return}
+  J.t0=performance.now();J.speech=false;J.noise=0;J.nn=0;J.lastV=0;J.lvl=0;jState('listen');buzz(15);J.raf=requestAnimationFrame(jLevel)}
+function jLevel(now){if(J.st!=='listen')return;J.raf=requestAnimationFrame(jLevel);let r=0;
+  if(J.an){const b=J.buf&&J.buf.length===J.an.fftSize?J.buf:(J.buf=new Uint8Array(J.an.fftSize));J.an.getByteTimeDomainData(b);let s=0;for(let i=0;i<b.length;i++){const x=(b[i]-128)/128;s+=x*x}r=Math.sqrt(s/b.length)}
+  const el=now-J.t0;if(el<500){J.noise=(J.noise*J.nn+r)/(J.nn+1);J.nn++}
+  if(r>Math.max(.025,J.noise*2.4)){J.speech=true;J.lastV=now}
+  J.lvl+=(clamp(r*7,0,1)-J.lvl)*.2;$('#jv').style.setProperty('--lvl',J.lvl.toFixed(3));
+  if(J.speech&&now-J.lastV>1500&&el>1000)jRecStop(false);else if(!J.speech&&el>7000)jRecStop(false);else if(el>25000)jRecStop(true)}
+function jRecStop(manual){if(!J.mr||J.mr.state==='inactive')return;J.manual=manual;jState('think');try{J.mr.stop()}catch(_){}}
+function jRecCleanup(){cancelAnimationFrame(J.raf);try{J.src&&J.src.disconnect()}catch(_){}J.src=null;J.an=null;if(J.ms){J.ms.getTracks().forEach(t=>t.stop());J.ms=null}$('#jv').style.setProperty('--lvl',0)}
+async function jRecDone(gen){const chunks=J.chunks,mime=J.mime,speech=J.speech,manual=J.manual;J.chunks=[];jRecCleanup();J.mr=null;if(gen!==J.gen||!J.on)return;
+  if(!speech&&!manual){jErr('Ich habe nichts gehört. Tippe auf die Iris und sprich direkt los.');return}
+  const blob=new Blob(chunks,{type:mime||(chunks[0]&&chunks[0].type)||'audio/mp4'});if(blob.size<800){jErr('Die Aufnahme war zu kurz.');return}
+  jState('think');const fr=jFrame();showThumb(fr&&fr.url);
+  let aud=null;try{aud=await toWav(blob)}catch(_){}
+  if(!aud)aud={mime:(blob.type||'audio/mp4').split(';')[0],b64:await blobB64(blob)};
+  if(gen!==J.gen)return;await jGemini(gen,aud,fr)}
+
+/* Bild + Audio aufbereiten */
+function jFrame(){const v=$('#cam');if(!S.cam||!v.videoWidth)return null;try{const k=Math.min(1,768/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);const url=c.toDataURL('image/jpeg',.72);return{url,b64:url.split(',')[1]}}catch(_){return null}}
+function showThumb(u){const i=$('#jth');if(u){i.src=u;i.classList.add('on')}else i.classList.remove('on');jCard()}
+const blobB64=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.readAsDataURL(b)});
+function wavFrom(f,sr){const n=f.length,b=new ArrayBuffer(44+n*2),d=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)d.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');d.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,sr,true);d.setUint32(28,sr*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)d.setInt16(44+i*2,clamp(f[i],-1,1)*32767,true);return new Blob([b],{type:'audio/wav'})}
+async function toWav(blob){const ab=await blob.arrayBuffer(),ctx=J.ctx||new (window.AudioContext||window.webkitAudioContext)();
+  const buf=await withTO(new Promise((ok,no)=>{const p=ctx.decodeAudioData(ab,ok,no);p&&p.then&&p.then(ok,no)}),8000);
+  const len=buf.length,ch=buf.numberOfChannels,mono=new Float32Array(len);for(let c=0;c<ch;c++){const x=buf.getChannelData(c);for(let i=0;i<len;i++)mono[i]+=x[i]/ch}
+  const sr=16000,ratio=buf.sampleRate/sr,n=Math.floor(len/ratio),out=new Float32Array(n);let pk=0;
+  for(let i=0;i<n;i++){const a=Math.floor(i*ratio),b=Math.min(len,Math.max(a+1,Math.floor((i+1)*ratio)));let s=0;for(let j=a;j<b;j++)s+=mono[j];s/=(b-a);out[i]=s;if(Math.abs(s)>pk)pk=Math.abs(s)}
+  if(pk>.01&&pk<.5){const g=Math.min(8,.8/pk);for(let i=0;i<n;i++)out[i]*=g}
+  return{mime:'audio/wav',b64:await blobB64(wavFrom(out,sr))}}
+
+/* Gemini (Streaming) */
+const readErr=async r=>{try{const j=await r.json();return j.error||{message:r.statusText}}catch(_){return{message:r.statusText}}};
+const netMsg=e=>navigator.onLine===false?'Kein Netz. Prüfe deine Internetverbindung.':'Keine Verbindung zu Gemini (Netz, VPN oder Blockade). Versuch es erneut.';
+function httpMsg(code,e){const m=((e&&e.message)||'').toLowerCase();
+  if(code===400&&(m.includes('api key')||m.includes('api_key')))return 'Der API-Key ist ungültig. Prüfe ihn unter ⚙.';
+  if(code===400)return 'Gemini hat die Anfrage abgelehnt: '+((e&&e.message)||'').slice(0,140);
+  if(code===401||code===403)return 'Zugriff abgelehnt ('+code+'). Prüfe den Key, seine Einschränkungen und ob Gemini in deinem Land/Konto verfügbar ist.';
+  if(code===404)return 'Modell nicht gefunden. Ändere es unter ⚙ (z. B. gemini-flash-latest).';
+  if(code===429)return 'Das kostenlose Limit ist erreicht. Warte etwa eine Minute oder wähle unter ⚙ ein anderes Modell.';
+  if(code>=500)return 'Gemini ist gerade überlastet. Versuch es gleich noch einmal.';
+  return 'Fehler '+code+': '+((e&&e.message)||'unbekannt').slice(0,120)}
+async function jGemini(gen,aud,fr){
+  const ac=J.ac=new AbortController(),to=setTimeout(()=>{J.timedOut=true;ac.abort()},45000),parts=[];
+  if(fr)parts.push({inline_data:{mime_type:'image/jpeg',data:fr.b64}});
+  parts.push({inline_data:{mime_type:aud.mime,data:aud.b64}});
+  parts.push({text:fr?'Das Bild ist meine aktuelle Sicht. Das Audio ist meine gesprochene Frage.':'Es ist kein Kamerabild verfügbar. Das Audio ist meine gesprochene Frage.'});
+  const body=JSON.stringify({system_instruction:{parts:[{text:jSys()}]},contents:[...J.hist,{role:'user',parts}],generationConfig:{temperature:.7}});
+  const models=[J.model,'gemini-flash-latest','gemini-2.5-flash'].filter((m,i,a)=>m&&a.indexOf(m)===i);
+  J.head='';J.inHead=true;J.carry='';J.ans='';J.tr='';J.q=[];J.done=false;J.fin='';J.timedOut=false;
+  let res=null,err404=null;
+  try{for(const m of models){res=await fetch(`${GB}/models/${encodeURIComponent(m)}:streamGenerateContent?alt=sse`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':J.key},body,signal:ac.signal});
+      if(res.status===404){err404=await readErr(res);res=null;continue}break}
+    if(gen!==J.gen)return;
+    if(!res){jErr(httpMsg(404,err404));return}
+    if(!res.ok){jErr(httpMsg(res.status,await readErr(res)));return}
+    await jStream(res,gen);if(gen!==J.gen)return;jFinish(gen)
+  }catch(e){if(gen!==J.gen&&e.name==='AbortError')return;if(e.name==='AbortError'){jErr(J.timedOut?'Zeitüberschreitung. Versuch es noch einmal.':'Abgebrochen.');return}
+    if(gen!==J.gen)return;jErr(e.gerr?httpMsg(e.gerr.code,e.gerr):netMsg(e))}
+  finally{clearTimeout(to);if(J.ac===ac)J.ac=null}}
+async function jStream(res,gen){const rd=res.body&&res.body.getReader?res.body.getReader():null,dec=new TextDecoder();let buf='';
+  const ev=e=>{const d=e.split('\n').filter(l=>l.startsWith('data:')).map(l=>l.slice(5).trimStart()).join('');if(!d||d==='[DONE]')return;let j;try{j=JSON.parse(d)}catch(_){return}jChunk(j,gen)};
+  const feed=raw=>{buf=(buf+raw).replace(/\r\n/g,'\n');let i;while((i=buf.indexOf('\n\n'))>=0){const e=buf.slice(0,i);buf=buf.slice(i+2);ev(e)}};
+  if(rd){for(;;){const{done,value}=await rd.read();if(gen!==J.gen){try{rd.cancel()}catch(_){}return}if(done)break;feed(dec.decode(value,{stream:true}))}feed(dec.decode()+'\n\n')}
+  else feed((await res.text())+'\n\n')}
+function jChunk(j,gen){if(gen!==J.gen)return;
+  if(j.error){const e=new Error(j.error.message||'');e.gerr={code:j.error.code||500,message:j.error.message,status:j.error.status};throw e}
+  if(j.promptFeedback&&j.promptFeedback.blockReason)J.fin=j.promptFeedback.blockReason;
+  const c=j.candidates&&j.candidates[0];if(!c)return;
+  const t=((c.content&&c.content.parts)||[]).filter(p=>p.text&&!p.thought).map(p=>p.text).join('');if(t)jText(t);
+  if(c.finishReason&&c.finishReason!=='STOP'&&c.finishReason!=='MAX_TOKENS')J.fin=c.finishReason}
+function jText(t){
+  if(J.inHead){J.head+=t;const i=J.head.indexOf('###');
+    if(i>=0){const f=J.head.slice(0,i).replace(/^\s*F:\s*/i,'').trim();J.tr=f;setT('#jq',f&&!/^\(unverst/i.test(f)?'„'+f+'“':'');J.inHead=false;const rest=J.head.slice(i+3).replace(/^[ \t]*\r?\n?/,'');J.head='';jAns(rest)}
+    else if(J.head.length>260){J.inHead=false;const x=J.head.replace(/^\s*F:[^\n]*\n/i,'');J.head='';jAns(x)}}
+  else jAns(t)}
+function jAns(t){if(!t)return;J.ans+=t;J.carry+=t;const i=Math.max(J.carry.lastIndexOf(' '),J.carry.lastIndexOf('\n'));if(i>=0){jPush(J.carry.slice(0,i+1));J.carry=J.carry.slice(i+1)}if(J.st!=='speak')jState('speak')}
+function jPush(s){const p=s.match(/\S+\s*|\s+/g);if(!p)return;J.q.push(...p);if(!J.drip)J.drip=setInterval(jDrip,45)}
+function jDrip(){const a=$('#ja');if(!a){clearInterval(J.drip);J.drip=0;return}let n=Math.max(1,Math.ceil(J.q.length/12));
+  while(n--&&J.q.length){const sp=document.createElement('span');sp.className='jw';sp.textContent=J.q.shift();a.append(sp)}
+  jCard();const c=$('#jcard');c.scrollTop=c.scrollHeight;if(!J.q.length){clearInterval(J.drip);J.drip=0;if(J.done)jFinalize()}}
+function jFinish(gen){if(gen!==J.gen)return;
+  if(J.inHead&&J.head){const h=J.head.replace(/^\s*F:[^\n]*\n?(###)?/i,'').trim()||J.head.trim();J.inHead=false;J.head='';jAns(h+' ')}
+  if(J.carry){jPush(J.carry);J.carry=''}
+  if(!J.ans.trim()){jErr(J.fin?'IRIS darf dazu nichts sagen ('+J.fin+'). Frag etwas anderes.':'Keine Antwort erhalten. Versuch es noch einmal.');return}
+  J.done=true;if(!J.drip&&!J.q.length)jFinalize()}
+function jFinalize(){if(!J.done)return;J.done=false;const f=J.tr||'(unverständlich)';
+  J.hist.push({role:'user',parts:[{text:'(Sprachfrage) '+f}]},{role:'model',parts:[{text:'F: '+f+'\n###\n'+J.ans.trim()}]});J.hist=J.hist.slice(-20);jState('ready')}
+
+/* Einstellungen / Key */
+function jSettings(msg){$('#jkey').value=J.key;$('#jmod').value=J.model;setT('#jpm',msg||'');$('#jp').classList.add('on')}
+$('#jpx').onclick=()=>$('#jp').classList.remove('on');
+$('#jpok').onclick=()=>{J.key=$('#jkey').value.replace(/[\s"']/g,'');J.model=$('#jmod').value.trim()||DEF_MODEL;store.set('iris_gem_key',J.key);store.set('iris_gem_model',J.model);$('#jp').classList.remove('on');toast(J.key?'Gespeichert ✓':'Kein Key gespeichert',2000);if(J.on)jState(J.st)};
+$('#jdel').onclick=()=>{$('#jkey').value='';J.key='';try{localStorage.removeItem('iris_gem_key')}catch(_){}setT('#jpm','Key gelöscht.');if(J.on)jState(J.st)};
+$('#jtest').onclick=async()=>{const key=$('#jkey').value.replace(/[\s"']/g,'')||J.key,model=$('#jmod').value.trim()||J.model;if(!key){setT('#jpm','Bitte erst einen Key eingeben.');return}
+  setT('#jpm','Teste …');try{const r=await withTO(fetch(`${GB}/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts:[{text:'Antworte nur mit dem Wort: OK'}]}]})}),15000);
+    setT('#jpm',r.ok?'✓ Verbindung klappt ('+model+')':httpMsg(r.status,await readErr(r)))}catch(e){setT('#jpm',netMsg(e))}};
+$('#jorb').onclick=jOrb;$('#jx').onclick=()=>jClose();$('#jset').onclick=()=>jSettings();$('#stat').onclick=()=>J.on?jClose():jOpen();
+
+/* Start */
+function begin(){$('#start').classList.add('gone');document.body.classList.add('live');enterMode(0,true);setTimeout(()=>toast('Tippe oben auf „IRIS AI“ für den Sprachassistenten',3800),2600);
+  setTimeout(()=>{document.body.classList.remove('shut');setTimeout(()=>document.body.classList.remove('boot'),1500)},450)}
+$('#go').onclick=async()=>{const b=$('#go');b.disabled=true;const ok=await startCam(S.face);b.disabled=false;
+  if(ok)begin();else{setT('#err',camErr(S.err));setT('#nocam','Trotzdem ohne Kamera starten')}};
+$('#nocam').onclick=begin;
+setInterval(()=>{if(document.body.classList.contains('live')){stat();if(S.m===6)cardTick(1)}},1000);
+</script>
+</body>
+</html>
